@@ -90,3 +90,13 @@ body.rounds #btnR.need{background:#f2c94c;animation:pulse .8s infinite}
 #rNext.on{display:block}
 @media (max-width:560px){#rNext{top:calc(env(safe-area-inset-top) + 76px)}}
 #rAmmo span.up{color:#e0a8ff}
+
+/* melee button (Town Rounds): the bat or machete, separate from the guns */
+#btnM{display:none}
+body.rounds #btnM{display:flex;align-items:center;justify-content:center;position:fixed;right:calc(env(safe-area-inset-right) + 30px);bottom:calc(env(safe-area-inset-bottom) + 172px);width:60px;height:60px;border-radius:50%;background:#fbe6bf;border:3px solid #5b2e12;box-shadow:inset 0 -4px 0 #e8a35a,0 3px 0 rgba(0,0,0,.3);z-index:6;padding:0}
+body.rounds #btnM img{width:38px;height:38px;image-rendering:pixelated}
+body.rounds #btnM.dn{transform:translateY(2px)}
+body.rounds #rAmmo{bottom:calc(env(safe-area-inset-bottom) + 244px)}
+@media (orientation: landscape) and (max-height: 540px){body.rounds #btnM{bottom:calc(env(safe-area-inset-bottom) + 100px);right:calc(env(safe-area-inset-right) + 24px);width:56px;height:56px}body.rounds #rAmmo{bottom:calc(env(safe-area-inset-bottom) + 166px)}}
+@media (max-width:560px){body.rounds #rAmmo{bottom:calc(env(safe-area-inset-bottom) + 96px)}}
+body.rounds #hotbar .slot.gone{display:none}

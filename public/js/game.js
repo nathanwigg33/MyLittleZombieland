@@ -185,13 +185,13 @@ function swing(tool) {
   let cell = null; if (tool === 'hoe') cell = findCell(canTill);
   const anim = TOOL_ANIM[tool], n = ATMETA.char.counts[anim];
   player.act = { anim, t: 0, dur: n / (TOOL_SPEED[anim] || 16), hitAt: tool === 'bat' ? .38 : .55, hit: false, tool, cell };
-  if (tool === 'bat') { sfx.swish(); batReady = GT + player.act.dur + (GM === 'rounds' && selItem() && selItem().id === 'machete' ? .12 : .3) }
+  if (tool === 'bat') { sfx.swish(); batReady = GT + player.act.dur + (GM === 'rounds' && state.inv[0] && state.inv[0].id === 'machete' ? .12 : .3) }
   if (tool === 'axe' || tool === 'pick' || tool === 'hoe') state.food = Math.max(0, state.food - .15);
 }
 function hit(tool, act) {
   if (tool === 'hoe') { if (act.cell && canTill(act.cell.x, act.cell.y)) till(act.cell); else sfx.miss(); return }
   if (tool === 'bat') {
-    const zs = zombiesInReach(), dmg = GM === 'rounds' ? (selItem() && selItem().id === 'machete' ? 10 + R.round * 1.5 : 3 + Math.floor(R.round / 3)) : ITEMS[selItem() ? selItem().id : 'bat'].dmg || 1;
+    const zs = zombiesInReach(), dmg = GM === 'rounds' ? (state.inv[0] && state.inv[0].id === 'machete' ? 10 + R.round * 1.5 : 3 + Math.floor(R.round / 3)) : ITEMS[selItem() ? selItem().id : 'bat'].dmg || 1;
     if (zs.length) { for (const z of zs) hurtZombie(z, dmg, true); return }
     if (GM === 'rounds') { sfx.miss(); return }
     const [dx, dy] = faceVec(), [fx, fy] = facingCell(); const cells = [[fx, fy], [fx + dy, fy + dx], [fx - dy, fy - dx]];
@@ -433,7 +433,7 @@ function updateRoamers(dt) {
 function zBlocked(x, y) { const r = .22; World.zm = 1; const b = [[x - r, y - .12], [x + r, y - .12], [x - r, y + .16], [x + r, y + .16]].some(([a, b]) => World.blocks(a, b)); World.zm = 0; return b }
 function zMove(z, mx, my, dt) {
   const l = Math.hypot(mx, my); if (l < .001) { z.moving = false; return } mx /= l; my /= l;
-  const sp = z.sp * (z.slow > 0 ? .35 : 1), nx = z.x + mx * sp * dt, ny = z.y + my * sp * dt;
+  const sp = z.sp * (z.slow > 0 ? .35 : 1) * (GM === 'rounds' && R ? 1 + Math.min(.3, R.round * .02) : 1), nx = z.x + mx * sp * dt, ny = z.y + my * sp * dt;
   let moved = false; if (!zBlocked(nx, z.y)) { z.x = nx; moved = true } if (!zBlocked(z.x, ny)) { z.y = ny; moved = true }
   z.moving = moved; z.at += dt;
   if (Math.abs(mx) > Math.abs(my) * 1.1) { z.dir = mx < 0 ? 'l' : 'r'; z.side = mx < 0 ? -1 : 1 } else z.dir = my < 0 ? 'n' : 's';
@@ -470,7 +470,7 @@ function updateZombies(dt) {
       const vx = st.x + .5 - z.x, vy = st.y + .7 - z.y, d = Math.hypot(vx, vy);
       if (d > .95 && zMove(z, vx, vy, dt)) continue;
       z.moving = false; if (Math.abs(vx) > Math.abs(vy)) { z.dir = vx < 0 ? 'l' : 'r'; z.side = vx < 0 ? -1 : 1 } else z.dir = vy < 0 ? 'n' : 's';
-      z.atk -= dt; if (z.atk <= 0) { z.atk = GM === 'rounds' ? .62 : .8; z.lunge = .25; hitWall(st.x, st.y, o) }
+      z.atk -= dt; if (z.atk <= 0) { z.atk = GM === 'rounds' ? 1.05 : .8; z.lunge = .25; hitWall(st.x, st.y, o) }
       continue;
     }
     zMove(z, st.x + .5 - z.x, st.y + .65 - z.y, dt);
@@ -614,6 +614,7 @@ const hbBase = () => Math.floor(Math.min(state.sel || 0, state.inv.length - 1) /
 // upgraded guns (Town Rounds) have their own shiny icon
 const iconOf = s => (s.lv > 1 && AT[ITEMS[s.id].icon + '_up']) ? ITEMS[s.id].icon + '_up' : ITEMS[s.id].icon;
 function renderHotbar() {
+  if (GM === 'rounds') return rRenderHotbar();
   const hb = $('#hotbar'); if (hb.children.length !== HOTBAR) { hb.innerHTML = ''; for (let i = 0; i < HOTBAR; i++) { const s = document.createElement('div'); s.className = 'slot'; s.innerHTML = '<img><span class="n"></span>'; s.addEventListener('pointerdown', e => { e.stopPropagation(); ensureAudio(); state.sel = hbBase() + i; sfx.tap(); renderHotbar() }); hb.appendChild(s) } }
   const base = hbBase(), rows = Math.ceil(state.inv.length / HOTBAR); hb.dataset.row = base ? `Row ${base / HOTBAR + 1} of ${rows}` : '';
   [...hb.children].forEach((el, k) => { const i = base + k, s = state.inv[i]; el.classList.toggle('sel', i === state.sel); const img = el.querySelector('img'); if (s) { img.src = iconURL(iconOf(s)); img.style.visibility = 'visible' } else img.style.visibility = 'hidden'; el.querySelector('.n').textContent = s && s.n > 1 ? s.n : '' });
@@ -716,7 +717,7 @@ function setupInput() {
   let holdA = null;
   $('#btnA').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); $('#btnA').classList.add('dn'); aHeld = true; action(); clearInterval(holdA); holdA = setInterval(() => { if (GM === 'rounds') { if (selItem() && ITEMS[selItem().id].tool === 'bat' && !rTarget()) action(); return } if (!interactTarget() && !dlgOpen) action() }, 120) });
   const upA = () => { $('#btnA').classList.remove('dn'); clearInterval(holdA); aHeld = false }; $('#btnA').addEventListener('pointerup', upA); $('#btnA').addEventListener('pointercancel', upA); $('#btnA').addEventListener('pointerleave', upA);
-  $('#btnB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); cycleItem(); if (GM === 'rounds') { R.relT = 0; hudSig = '' } sfx.tap(); renderHotbar() });
+  $('#btnB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); if (GM === 'rounds') rCycle(); else cycleItem(); sfx.tap(); renderHotbar() });
   $('#btnMenu').onclick = async () => { ensureAudio(); sfx.tap(); if (GM === 'rounds') { aHeld = false; const v = await say(`Paused · Round ${R.round} · ${R.points} points`, [['Keep playing', 0], ['Quit to title', 1]]); if (v) endRounds(); return } openMenu('bag') };
   $('#btnBuild').onclick = () => { ensureAudio(); sfx.tap(); openMenu('build') };
   $('#binM .x').onclick = closeChest; $('#binM').addEventListener('pointerdown', e => { if (e.target.id === 'binM') closeChest() });
@@ -728,9 +729,10 @@ function setupInput() {
     if (dlgOpen) { if (k === ' ' || k === 'enter' || k === 'e') { const b = $('#dialog .dch button'); if (b) b.click(); else $('#dialog').click() } return }
     if (k === ' ' || k === 'e' || k === 'enter') { e.preventDefault(); if (!e.repeat) { aHeld = true; action() } }
     if (GM === 'rounds' && (k === 'b' || k === 'i')) return;
-    if (/^[1-8]$/.test(k)) { state.sel = hbBase() + (+k - 1); renderHotbar() }
+    if (/^[1-8]$/.test(k)) { if (GM === 'rounds') { if (k < 3 && state.inv[+k]) { state.sel = +k; R.relT = 0; hudSig = '' } } else state.sel = hbBase() + (+k - 1); renderHotbar() }
     if (k === 'r' && GM === 'rounds') manualReload();
-    if (k === 'q') { cycleItem(); if (GM === 'rounds') { R.relT = 0; hudSig = '' } renderHotbar() }
+    if ((k === 'f' || k === 'v') && GM === 'rounds') rMelee();
+    if (k === 'q') { if (GM === 'rounds') rCycle(); else cycleItem(); renderHotbar() }
     if (k === 'b') menuOpen ? closeMenu() : openMenu('build');
     if (k === 'i' || k === 'escape') { if ($('#binM').classList.contains('on')) closeChest(); else menuOpen ? closeMenu() : openMenu('bag') }
   });

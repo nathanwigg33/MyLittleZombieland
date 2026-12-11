@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zombieland">
+<meta name="theme-color" content="#1e2a1c">
+<meta name="description" content="My Little Zombieland: a cozy zombie survival game. Build up your camp, grow food and defend it every night.">
+<title>My Little Zombieland</title>
+<meta name="claude:search" content="A cozy pixel-art zombie survival game for phones and browsers. You build up a run-down camp, chop trees, plant crops and put up fences, then defend it with a baseball bat when a horde of cute zombies arrives each night. Crops and a rain barrel keep working in real time while you are away. Similar to Stardew Valley mixed with a base-defense game.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/zombie.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading"><img class="badge" src="art/logo.png" alt=""><span>Loading…</span></div>
+<div id="hurt"></div>
+
+<!-- HUD -->
+<div id="hud">
+  <button id="btnMenu" class="pbtn" aria-label="Bag">🎒</button>
+  <button id="btnBuild" class="pbtn" aria-label="Build">🔨</button>
+  <div id="clock" class="wood">
+    <div id="cDay"></div>
+    <div id="cTime"></div>
+    <div id="cStatus"></div>
+  </div>
+  <div id="goal"></div>
+  <div id="meters" class="wood">
+    <div class="m" aria-label="Health"><div class="tr"><div id="hpF"></div></div><span>❤</span></div>
+    <div class="m" aria-label="Food"><div class="tr"><div id="fdF"></div></div><span>🥕</span></div>
+  </div>
+  <div id="notes"></div>
+  <div id="hotbar" class="wood"></div>
+  <button id="btnA" aria-label="Use"><img alt=""></button>
+  <button id="btnB" aria-label="Switch item">⇄</button>
+</div>
+<div id="joy"><div id="knob"></div></div>
+<div id="toasts"></div>
+<div id="banner"></div>
+
+<div id="dialog"><div class="paper"><div class="dt"></div><div class="dch"></div></div></div>
+
+<div id="menu"><div class="card paper">
+  <div class="mhead"><div class="tabs"><div class="tab" data-tab="bag">Bag</div><div class="tab" data-tab="build">Build</div><div class="tab" data-tab="camp">Camp</div><div class="tab" data-tab="opts">Options</div></div><button class="x">✕</button></div>
+  <div class="mbody"></div>
+</div></div>
+
+<div id="binM"><div class="card paper">
+  <div class="mhead"><div class="ttl">Storage Crate</div><button class="x">✕</button></div>
+  <div class="mbody"></div>
+</div></div>
+
+<div id="title">
+  <div class="logo"><img class="badge" src="art/logo.png" alt="My Little Zombieland"><div class="l1">My Little</div><div class="l2">Zombieland</div><div class="l3">build your camp · grow your food · survive the night</div></div>
+  <div id="tbtns"></div>
+  <div class="tip">On iPhone: Share → Add to Home Screen to play full screen.</div>
+</div>
+
+<div id="creator"><div class="card paper">
+  <h2>Who are you?</h2>
+  <div class="cwrap">
+    <canvas id="cPrev" width="128" height="136"></canvas>
+    <div class="cfields">
+      <label>Your name<input id="cName" maxlength="14" autocomplete="off" autocapitalize="words" placeholder="Name"></label>
+      <label>Camp name<input id="cFarm" maxlength="18" autocomplete="off" autocapitalize="words" placeholder="e.g. Safe Haven"></label>
+    </div>
+  </div>
+  <div class="crow"><span>Hair</span><button class="arrow" id="cHairL">◀</button><b id="cHairName"></b><button class="arrow" id="cHairR">▶</button></div>
+  <div class="crow"><span>Hair color</span><div class="sws" id="cHairCol"></div></div>
+  <div class="crow"><span>Skin</span><div class="sws" id="cSkin"></div></div>
+  <div class="crow"><span>Shirt</span><div class="sws" id="cShirt"></div></div>
+  <div class="crow"><span>Pants</span><div class="sws" id="cPants"></div></div>
+  <div class="cbtns"><button class="btn alt" id="cRandom">Random</button><button class="btn" id="cStart">Start surviving</button></div>
+</div></div>
+
+<div id="fade"></div>
+<div id="night"><div class="stars"></div><div class="nwrap"><div class="moon"></div><div class="n1"></div><div class="n2"></div><div class="n3"></div><button class="btn" id="nGo">Good morning ☀</button></div></div>
+
+<script src="js/core.js"></script>
+<script src="js/character.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

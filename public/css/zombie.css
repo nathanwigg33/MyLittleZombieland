@@ -1,0 +1,45 @@
+/* My Little Zombieland: additions on top of the shared Promise Land look */
+html,body{background:#1e2a1c}
+#loading{background:#1e2a1c}
+#btnBuild{position:fixed;left:calc(env(safe-area-inset-left) * .35 + 10px);top:66px;width:44px;height:44px;font-size:22px;z-index:6}
+#cStatus{background:#2a3a22;color:#d8f0a0;border-radius:4px;padding:2px 8px;font-weight:700;font-size:13px;text-align:center;white-space:nowrap}
+#cStatus.alert{background:#7a1e14;color:#ffe0c0;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{filter:brightness(1.35)}}
+#goal{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);max-width:min(52vw,420px);background:rgba(251,230,191,.94);border:3px solid #5b2e12;border-radius:10px;padding:4px 10px;font-size:13px;font-weight:600;color:#3a1e08;z-index:6;box-shadow:0 3px 0 rgba(0,0,0,.3);text-align:center;line-height:1.25;pointer-events:none}
+#goal b{color:#2a7a1a;margin-right:4px}
+#meters{position:fixed;top:118px;right:calc(env(safe-area-inset-right) * .35 + 8px);display:flex;gap:4px;padding:4px 5px 2px;z-index:6}
+#meters .m{display:flex;flex-direction:column;align-items:center;width:20px}
+#meters .tr{width:14px;height:76px;background:#3a1e08;border-radius:3px;position:relative;overflow:hidden;box-shadow:inset 0 0 0 1px #000}
+#meters .tr div{position:absolute;left:2px;right:2px;bottom:2px;border-radius:2px;transition:height .25s}
+#meters span{font-size:12px;line-height:16px}
+#meters.low #hpF{animation:pulse .6s infinite}
+#hurt{position:fixed;inset:0;pointer-events:none;z-index:8;opacity:0;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 45%,rgba(200,20,10,.55) 100%)}
+#hurt.on{animation:hurtf .5s ease-out}
+@keyframes hurtf{0%{opacity:1}100%{opacity:0}}
+#banner.red{color:#ffd0b8}
+.recipe{display:flex;align-items:center;gap:10px;padding:8px;margin-bottom:6px;background:#fbe6bf;border-radius:8px;box-shadow:inset 0 0 0 2px #e8a35a}
+.recipe>img{width:36px;height:36px;image-rendering:pixelated;flex:none}
+.recipe .rinfo{flex:1;min-width:0}
+.recipe .need{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px;font-size:13px;font-weight:700}
+.recipe .need span{display:flex;align-items:center;gap:2px}
+.recipe .need img{width:18px;height:18px;image-rendering:pixelated}
+.recipe .need .miss{color:#b02a1a}
+.recipe.no{opacity:.7}
+.recipe .btn{padding:6px 12px;font-size:15px}
+.goalrow{font-size:14px;padding:3px 0;opacity:.55}
+.goalrow.done{opacity:.6;text-decoration:line-through}
+.goalrow.now{opacity:1;font-weight:700;color:#2a7a1a}
+.big{font-size:20px;font-weight:700}
+.lost{color:#ef5a3c}
+#night .report{background:#fbe6bf;color:#3a1e08;padding:10px 14px;min-width:220px}
+#night .report .rt{font-weight:700;margin-bottom:4px}
+#night .sr{display:flex;align-items:center;gap:8px}
+#night .sr img{width:24px;height:24px;image-rendering:pixelated}
+#night .sr .nm{flex:1;text-align:left}
+#nGo{display:none}#nGo.show{display:inline-block}
+.ttl{flex:1;font-weight:700;font-size:18px;padding:4px 6px}
+@media (max-width:560px){#goal{top:calc(env(safe-area-inset-top) + 124px);left:66px;right:76px;transform:none;max-width:none;font-size:12px}}
+#night .lostrow{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;max-width:min(80vw,420px)}
+#night .lostrow span{display:flex;align-items:center;gap:3px;font-size:16px}
+#night .lostrow img{width:28px;height:28px;image-rendering:pixelated}
+#night .lostrow b{color:#c8321e}

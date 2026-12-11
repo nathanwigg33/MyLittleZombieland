@@ -178,18 +178,20 @@ async function action() {
   if (item.tool) return swing(item.tool);
   sfx.no();
 }
+let batReady = 0;   // the bat can't be swung again until this time, however fast you tap
 function swing(tool) {
+  if (tool === 'bat' && (player.act || GT < batReady)) return;
   if (player.dir === 'l' || player.dir === 'r') player.side = player.dir === 'l' ? -1 : 1;
   let cell = null; if (tool === 'hoe') cell = findCell(canTill);
   const anim = TOOL_ANIM[tool], n = ATMETA.char.counts[anim];
   player.act = { anim, t: 0, dur: n / (TOOL_SPEED[anim] || 16), hitAt: tool === 'bat' ? .38 : .55, hit: false, tool, cell };
-  if (tool === 'bat') sfx.swish();
+  if (tool === 'bat') { sfx.swish(); batReady = GT + player.act.dur + (GM === 'rounds' && selItem() && selItem().id === 'machete' ? .12 : .3) }
   if (tool === 'axe' || tool === 'pick' || tool === 'hoe') state.food = Math.max(0, state.food - .15);
 }
 function hit(tool, act) {
   if (tool === 'hoe') { if (act.cell && canTill(act.cell.x, act.cell.y)) till(act.cell); else sfx.miss(); return }
   if (tool === 'bat') {
-    const zs = zombiesInReach(), dmg = GM === 'rounds' ? 3 + Math.floor(R.round / 3) : ITEMS[selItem() ? selItem().id : 'bat'].dmg || 1;
+    const zs = zombiesInReach(), dmg = GM === 'rounds' ? (selItem() && selItem().id === 'machete' ? 10 + R.round * 1.5 : 3 + Math.floor(R.round / 3)) : ITEMS[selItem() ? selItem().id : 'bat'].dmg || 1;
     if (zs.length) { for (const z of zs) hurtZombie(z, dmg, true); return }
     if (GM === 'rounds') { sfx.miss(); return }
     const [dx, dy] = faceVec(), [fx, fy] = facingCell(); const cells = [[fx, fy], [fx + dy, fy + dx], [fx - dy, fy - dx]];
@@ -468,7 +470,7 @@ function updateZombies(dt) {
       const vx = st.x + .5 - z.x, vy = st.y + .7 - z.y, d = Math.hypot(vx, vy);
       if (d > .95 && zMove(z, vx, vy, dt)) continue;
       z.moving = false; if (Math.abs(vx) > Math.abs(vy)) { z.dir = vx < 0 ? 'l' : 'r'; z.side = vx < 0 ? -1 : 1 } else z.dir = vy < 0 ? 'n' : 's';
-      z.atk -= dt; if (z.atk <= 0) { z.atk = .8; z.lunge = .25; hitWall(st.x, st.y, o) }
+      z.atk -= dt; if (z.atk <= 0) { z.atk = GM === 'rounds' ? .62 : .8; z.lunge = .25; hitWall(st.x, st.y, o) }
       continue;
     }
     zMove(z, st.x + .5 - z.x, st.y + .65 - z.y, dt);
@@ -489,9 +491,10 @@ function hitWall(x, y, o) {
 }
 function hurtZombie(z, dmg, melee) {
   if (z.dead) return; if (GM === 'rounds') { if (R.insta > 0) dmg = z.hp; rOnHit(z, dmg, melee) }
-  z.hp -= dmg; z.flash = .18; z.stun = z.run ? .1 : .15; const d = Math.hypot(z.x - player.x, z.y - player.y) || 1; z.kx = (z.x - player.x) / d * .2; z.ky = (z.y - player.y) / d * .2;
-  if (z.kind === 'roam') z.st = 'chase'; sfx.bonk(); chips(z.x, z.y - .4, '#8fd06a', 5); shake(.12);
-  floats.push({ x: z.x, y: z.y - 1.4, t: 0, txt: '-' + Math.max(1, Math.round(dmg)) });
+  const quiet = GM === 'rounds' && R.quietHit;
+  z.hp -= dmg; z.flash = .18; if (quiet) z.flash = .06; else z.stun = z.run ? .1 : .15; const d = Math.hypot(z.x - player.x, z.y - player.y) || 1; if (!quiet) { z.kx = (z.x - player.x) / d * .2; z.ky = (z.y - player.y) / d * .2 }
+  if (z.kind === 'roam') z.st = 'chase'; if (!quiet) { sfx.bonk(); chips(z.x, z.y - .4, '#8fd06a', 5); shake(.12) }
+  if (!quiet) floats.push({ x: z.x, y: z.y - 1.4, t: 0, txt: '-' + Math.max(1, Math.round(dmg)) });
   if (z.hp <= 0) {
     z.dead = 1; z.fade = 1; poof(z.x, z.y); state.stats.kills++; sfx.poof();
     if (GM === 'rounds') { rOnKill(z, melee); return }
@@ -709,7 +712,7 @@ function setupInput() {
   const up = e => { if (joy && e.pointerId === joy.id) { joy = null; $('#joy').classList.remove('on') } };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   let holdA = null;
-  $('#btnA').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); $('#btnA').classList.add('dn'); aHeld = true; action(); clearInterval(holdA); holdA = setInterval(() => { if (GM === 'rounds') { if (selItem() && selItem().id === 'bat' && !rTarget()) action(); return } if (!interactTarget() && !dlgOpen) action() }, 120) });
+  $('#btnA').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); $('#btnA').classList.add('dn'); aHeld = true; action(); clearInterval(holdA); holdA = setInterval(() => { if (GM === 'rounds') { if (selItem() && ITEMS[selItem().id].tool === 'bat' && !rTarget()) action(); return } if (!interactTarget() && !dlgOpen) action() }, 120) });
   const upA = () => { $('#btnA').classList.remove('dn'); clearInterval(holdA); aHeld = false }; $('#btnA').addEventListener('pointerup', upA); $('#btnA').addEventListener('pointercancel', upA); $('#btnA').addEventListener('pointerleave', upA);
   $('#btnB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); cycleItem(); if (GM === 'rounds') { R.relT = 0; hudSig = '' } sfx.tap(); renderHotbar() });
   $('#btnMenu').onclick = async () => { ensureAudio(); sfx.tap(); if (GM === 'rounds') { aHeld = false; const v = await say(`Paused · Round ${R.round} · ${R.points} points`, [['Keep playing', 0], ['Quit to title', 1]]); if (v) endRounds(); return } openMenu('bag') };

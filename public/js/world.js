@@ -217,6 +217,7 @@ function drawObject(g, o, x, y, t) {
     case 'rwall': case 'win': case 'door': case 'power': drawTownWall(g, o, x, y, t); break;
     case 'bld': { const s = AT[o.k][0]; g.fillStyle = 'rgba(30,20,10,.25)'; g.fillRect(x * 16 + 2, by - 3, o.w * 16 - 4, 4); g.drawImage(s, Math.round(x * 16 + o.w * 8 - s.width / 2), by - s.height + 2); break }
     case 'well': shadow(9); spr(AT.well[0], 1); break;
+    case 'junk': { const s = AT[o.k][0]; shadow(Math.min(9, s.width / 2)); spr(s, o.k === 'bush' ? 3 : 0); break }
     case 'perk': drawPerkMachine(g, o, x, y, t); break;
     case 'box': drawBox(g, x, y, t); break;
   }

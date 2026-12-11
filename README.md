@@ -11,10 +11,11 @@ Goals at the top of the screen walk new players through it all.
 ## Town Rounds (second mode)
 Pick **Town Rounds** on the title screen for an endless, round-based mode in the walled town of Hollow Creek, in the spirit of classic "zombies" modes:
 - You start in the **Town Square** with a pistol, your bat and 500 points. Zombies tear boards off the windows to get in. Hold the button at a window to board it back up (+10 each).
-- Points: +10 per hit, +50 per kill, +120 for a bat kill. Spend them on **doors** to open the Market Street, Old Inn and Smithy Yard; **wall guns** (chalk drawings: Double-Barrel, Tommy Gun, Lever Rifle; buy again for ammo); the **Mystery Box** (950, random gun including Big Bertha and the Zapper, and sometimes a teddy bear appears and it flies off to another spot); and **perk machines**: Tough Tonic (twice the health), Quick Cola (faster reload), Double Fizz (faster, harder shots), Second Wind (get back up once).
+- The town is cluttered with crates, barrels, boulders, carts and bushes, so you can't just run in circles.
+- Points: +10 per hit, +50 per kill, +120 for a melee kill. Spend them on **doors** to open the Market Street, Old Inn and Smithy Yard; **wall buys** (chalk drawings: Six-Shooter, Double-Barrel, Tommy Gun, Lever Rifle, Pump Shotgun, and the Machete, which replaces your bat; buy a gun again for ammo); the **Mystery Box** (950, random gun including Big Bertha, the Crossbow, the Torch Spitter flamethrower, the Boom Tube grenade launcher and the Zapper; sometimes a teddy bear appears and it flies off to another spot); and **perk machines**: Tough Tonic (twice the health), Quick Cola (faster reload), Double Fizz (faster, harder shots), Second Wind (get back up once).
 - Turn on the **power** in the Old Inn to wake up the perk machines (Second Wind works without it).
 - Power-ups drop now and then: Max Ammo, Insta-Kill, Double Points, Kaboom and Carpenter.
-- Each round has more zombies; from round 3 some jog and from round 6 some sprint. Health comes back when you haven't been bitten for a few seconds. Your best round is saved.
+- Each round has more zombies (8 in round 1); from round 2 some jog and from round 4 some sprint. The bat has a short cooldown between swings. Health comes back when you haven't been bitten for a few seconds. Your best round is saved.
 - Guns aim for you at the nearest zombie you're facing toward. Hold the button to keep firing.
 
 Controls: drag on the left side of the screen to walk. The big button swings your bat or uses what you're holding (hold it to keep swinging), and opens gates and fixes fences when a ! shows. The small button switches items. 🔨 opens the Build menu. On a keyboard: WASD, Space, 1–8, Q to switch, B to build, I for the bag.

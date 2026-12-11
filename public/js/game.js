@@ -400,30 +400,30 @@ function spawnSpot(minDist) {
   return null;
 }
 function spawnZombie(kind) {
-  const p = spawnSpot(kind === 'horde' ? 9 : 12); if (!p) return null;
+  const p = spawnSpot(kind === 'horde' ? 8 : 9); if (!p) return null;
   const night = kind === 'horde', v = ri(0, ZFR.length - 1), d = state.day;
   // runners: fast but fragile. They show up in hordes from night 2 and in the daytime from day 3
   const run = night ? d >= 2 && Math.random() < Math.min(.15 + d * .04, .4) : d >= 3 && Math.random() < .15;
   const hp = run ? 2 : 3 + (d >= 3 && night ? 1 : 0) + (d >= 6 ? 1 : 0);
-  const z = { x: p.x, y: p.y, v, kind, run, hp, max: hp, sp: (run ? (night ? 1.8 : 1.4) : night ? 1.15 : .85) * rnd(.9, 1.12), dir: 's', side: 1, at: rnd(0, 5), moving: false,
-    st: night ? 'chase' : 'wander', wt: 0, wx: p.x, wy: p.y, atk: 0, wind: 0, stun: 0, flash: 0, kx: 0, ky: 0, groan: rnd(3, 9), spawn: .8, dmg: run ? 8 : night ? 12 : 10 };
+  const z = { x: p.x, y: p.y, v, kind, run, hp, max: hp, sp: (run ? (night ? 2.1 : 1.7) : night ? 1.35 : 1.05) * rnd(.9, 1.12), dir: 's', side: 1, at: rnd(0, 5), moving: false,
+    st: night ? 'chase' : 'wander', wt: 0, wx: p.x, wy: p.y, atk: 0, wind: 0, stun: 0, flash: 0, kx: 0, ky: 0, groan: rnd(3, 9), spawn: .8, dmg: run ? 9 : night ? 13 : 11 };
   zombies.push(z); return z;
 }
 function startHorde() {
-  const n = Math.min(4 + state.day * 2, 30);   // night 1: 6, night 2: 8, night 5: 14 …
+  const n = Math.min(8 + state.day * 3, 45);   // night 1: 11, night 2: 14, night 5: 23 …
   state.horde = { n, spawned: 0, killed: 0, done: false, t: 0 };
   banner('The horde is coming!', true); sfx.horde();
 }
 function updateHorde(dt) {
   const h = state.horde; if (!h || h.done) return;
-  h.t -= dt; if (h.spawned < h.n && h.t <= 0) { if (spawnZombie('horde')) h.spawned++; h.t = rnd(.7, 2.2) }
+  h.t -= dt; if (h.spawned < h.n && h.t <= 0) { if (spawnZombie('horde')) h.spawned++; h.t = rnd(.35, 1.3) }
   if (h.spawned >= h.n && !zombies.some(z => !z.dead && z.kind === 'horde')) { h.done = true; banner('Horde defeated!'); sfx.win(); setTimeout(() => toast('You can sleep in your tent now.'), 1800); save() }
 }
 function updateRoamers(dt) {
   if (isNight() || state.time >= HORDE_AT - 30) return;
-  roamT -= dt; if (roamT > 0) return; roamT = rnd(16, 28);
-  const max = Math.min(3 + Math.floor(state.day / 2), 8), have = zombies.filter(z => !z.dead && z.kind === 'roam').length;
-  if (have < max) { spawnZombie('roam'); if (have + 1 < max && Math.random() < .35) spawnZombie('roam') }   // sometimes two at once
+  roamT -= dt; if (roamT > 0) return; roamT = rnd(9, 16);
+  const max = Math.min(5 + state.day, 14), have = zombies.filter(z => !z.dead && z.kind === 'roam').length;
+  if (have < max) { const k = Math.min(max - have, ri(1, 3)); for (let i = 0; i < k; i++) spawnZombie('roam') }   // they come in little groups
 }
 function zBlocked(x, y) { const r = .22; return [[x - r, y - .12], [x + r, y - .12], [x - r, y + .16], [x + r, y + .16]].some(([a, b]) => World.blocks(a, b)) }
 function zMove(z, mx, my, dt) {
@@ -446,11 +446,11 @@ function updateZombies(dt) {
     z.groan -= dt; if (z.groan <= 0) { z.groan = rnd(5, 12); if (Math.hypot(z.x - player.x, z.y - player.y) < 9) sfx.groan(.35) }
     const dx = player.x - z.x, dy = player.y - z.y, dp = Math.hypot(dx, dy);
     // wandering zombies notice you when you get close, and lose interest when you get away
-    if (z.kind === 'roam') { if (z.st === 'wander' && dp < 6) { z.st = 'chase'; sfx.groan(.5) } else if (z.st === 'chase' && dp > 13) z.st = 'wander' }
+    if (z.kind === 'roam') { if (z.st === 'wander' && dp < 9) { z.st = 'chase'; sfx.groan(.5) } else if (z.st === 'chase' && dp > 20) z.st = 'wander' }
     // biting: wind up, then lunge
-    if (z.wind > 0) { z.wind -= dt; z.moving = false; if (z.wind <= 0) { if (dp < 1.05 && player.inv <= 0 && state.health > 0) hurtPlayer(z); z.atk = 1.2 } continue }
+    if (z.wind > 0) { z.wind -= dt; z.moving = false; if (z.wind <= 0) { if (dp < 1.2 && player.inv <= 0 && state.health > 0) hurtPlayer(z); z.atk = .75 } continue }
     z.atk = Math.max(0, z.atk - dt);
-    if (z.st === 'chase' && dp < .78 && z.atk <= 0) { z.wind = z.run ? .28 : .36; if (Math.abs(dx) > Math.abs(dy)) { z.dir = dx < 0 ? 'l' : 'r'; z.side = dx < 0 ? -1 : 1 } else z.dir = dy < 0 ? 'n' : 's'; continue }
+    if (z.st === 'chase' && dp < .9 && z.atk <= 0) { z.wind = z.run ? .2 : .27; if (Math.abs(dx) > Math.abs(dy)) { z.dir = dx < 0 ? 'l' : 'r'; z.side = dx < 0 ? -1 : 1 } else z.dir = dy < 0 ? 'n' : 's'; continue }
     if (z.st === 'wander') {
       z.wt -= dt; if (z.wt <= 0 || Math.hypot(z.wx - z.x, z.wy - z.y) < .3) { z.wt = rnd(2, 5); if (Math.random() < .35) { z.wx = z.x; z.wy = z.y } else { z.wx = clamp(z.x + rnd(-4, 4), 3, W - 3); z.wy = clamp(z.y + rnd(-4, 4), 3, H - 3) } }
       const sp = z.sp; z.sp = sp * .55; if (!zMove(z, z.wx - z.x, z.wy - z.y, dt) && z.moving === false) z.wt = 0; z.sp = sp; continue;
@@ -465,7 +465,7 @@ function updateZombies(dt) {
       const vx = st.x + .5 - z.x, vy = st.y + .7 - z.y, d = Math.hypot(vx, vy);
       if (d > .95 && zMove(z, vx, vy, dt)) continue;
       z.moving = false; if (Math.abs(vx) > Math.abs(vy)) { z.dir = vx < 0 ? 'l' : 'r'; z.side = vx < 0 ? -1 : 1 } else z.dir = vy < 0 ? 'n' : 's';
-      z.atk -= dt; if (z.atk <= 0) { z.atk = 1.25; z.lunge = .25; hitWall(st.x, st.y, o) }
+      z.atk -= dt; if (z.atk <= 0) { z.atk = .8; z.lunge = .25; hitWall(st.x, st.y, o) }
       continue;
     }
     zMove(z, st.x + .5 - z.x, st.y + .65 - z.y, dt);
@@ -484,7 +484,7 @@ function hitWall(x, y, o) {
   else if (o.hp === Math.floor(OBJ[o.t].wall * .5) && (!hitWall.w2 || GT - hitWall.w2 > 10)) { hitWall.w2 = GT; toast('Your fence is cracking! Fix it with wood.') }
 }
 function hurtZombie(z, dmg) {
-  z.hp -= dmg; z.flash = .18; z.stun = z.run ? .15 : .22; const d = Math.hypot(z.x - player.x, z.y - player.y) || 1; z.kx = (z.x - player.x) / d * .26; z.ky = (z.y - player.y) / d * .26;
+  z.hp -= dmg; z.flash = .18; z.stun = z.run ? .1 : .15; const d = Math.hypot(z.x - player.x, z.y - player.y) || 1; z.kx = (z.x - player.x) / d * .2; z.ky = (z.y - player.y) / d * .2;
   if (z.kind === 'roam') z.st = 'chase'; sfx.bonk(); chips(z.x, z.y - .4, '#8fd06a', 5); shake(.12);
   floats.push({ x: z.x, y: z.y - 1.4, t: 0, txt: '-' + dmg });
   if (z.hp <= 0) {
@@ -494,7 +494,7 @@ function hurtZombie(z, dmg) {
   }
 }
 function hurtPlayer(z) {
-  state.health = Math.max(0, state.health - z.dmg); player.inv = .8; sfx.hurt(); shake(.25); $('#hurt').classList.remove('on'); void $('#hurt').offsetWidth; $('#hurt').classList.add('on');
+  state.health = Math.max(0, state.health - z.dmg); player.inv = .6; sfx.hurt(); shake(.25); $('#hurt').classList.remove('on'); void $('#hurt').offsetWidth; $('#hurt').classList.add('on');
   const d = Math.hypot(player.x - z.x, player.y - z.y) || 1; player.kx = (player.x - z.x) / d * .5; player.ky = (player.y - z.y) / d * .5; z.lunge = .3;
   if (state.health <= 0) knockedOut();
 }

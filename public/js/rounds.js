@@ -61,7 +61,7 @@ Object.assign(OBJ, {
 });
 function genTown() {
   const g = World.ground = new Uint8Array(W * H).fill(GRASS), o = World.objs = new Array(W * H).fill(null);
-  World.soil = {}; World.CAMP = { x0: -99, y0: -99, x1: -98, y1: -98 };
+  World.soil = {}; if (!World.CAMP0) World.CAMP0 = World.CAMP; World.CAMP = { x0: -99, y0: -99, x1: -98, y1: -98 };
   const put = (x, y, ob) => { o[idx(x, y)] = ob };
   // border woods, then a 2-tile ring of open ground outside the town walls where zombies gather
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const e = Math.min(x, y, W - 1 - x, H - 1 - y); if (e < 2) put(x, y, { t: 'wild', k: pick(['oak', 'tree2']), v: ri(0, 3) }); else if (e < 4 && Math.random() < .12) g[idx(x, y)] = DIRT }
@@ -82,7 +82,7 @@ function genTown() {
   const win = (x, y, zone, ox, oy) => put(x, y, { t: 'win', hp: 6, zone, ox, oy });
   win(10, 35, 'square', 0, 1); win(21, 35, 'square', 0, 1); win(4, 30, 'square', -1, 0); win(4, 23, 'square', -1, 0);
   win(32, 35, 'market', 0, 1); win(43, 24, 'market', 1, 0); win(43, 31, 'market', 1, 0);
-  win(4, 9, 'inn', -1, 0); win(10, 4, 'inn', 0, -1); win(22, 4, 'inn', 0, -1);
+  win(4, 9, 'inn', -1, 0); win(13, 4, 'inn', 0, -1); win(22, 4, 'inn', 0, -1);
   win(31, 4, 'yard', 0, -1); win(40, 4, 'yard', 0, -1); win(43, 14, 'yard', 1, 0);
   // wall guns (chalk drawings on the wall)
   o[idx(27, 31)].buy = 'shotgun'; o[idx(16, 35)].buy = 'pistol'; o[idx(39, 35)].buy = 'smg'; o[idx(4, 15)].buy = 'rifle'; 
@@ -90,15 +90,15 @@ function genTown() {
   o[idx(18, 4)] = { t: 'power' };
   // buildings (solid; owner tile is the bottom-left)
   const bld = (k, x0, yb) => { const s = AT[k][0], w = Math.ceil(s.width / 16), hs = Math.max(2, Math.round(s.height / 16 * .55)); for (let y = yb - hs + 1; y <= yb; y++) for (let x = x0; x < x0 + w; x++) put(x, y, (x === x0 && y === yb) ? { t: 'bld', k, w } : { t: 'part', ox: x0, oy: yb }) };
-  bld('bld_houseA', 6, 23); bld('bld_houseD', 22, 24); bld('bld_houseF', 6, 34);
+  bld('bld_houseA', 6, 23); bld('bld_houseD', 20, 23); bld('bld_houseF', 6, 34);
   bld('bld_inn', 7, 10); bld('bld_houseE', 21, 10); bld('bld_houseC', 7, 17);
   bld('bld_smithy', 37, 10); bld('bld_houseB', 29, 9);
-  bld('bld_houseD', 39, 34);
+  bld('bld_houseD', 29, 31);
   const stall = (k, x0, yb) => { for (let x = x0; x < x0 + 3; x++) for (const y of [yb - 1, yb]) put(x, y, (x === x0 && y === yb) ? { t: 'bld', k, w: 3 } : { t: 'part', ox: x0, oy: yb }) };
   stall('stall_red', 29, 23); stall('stall_blue', 37, 23); stall('stall_green', 37, 31);
   put(15, 26, { t: 'well' });
   // perk machines, the Mystery Box spots, lamps
-  put(24, 21, { t: 'perk', k: 'second' }); put(41, 21, { t: 'perk', k: 'quick' }); put(25, 6, { t: 'perk', k: 'tough' }); put(30, 17, { t: 'perk', k: 'fizz' });
+  put(25, 21, { t: 'perk', k: 'second' }); put(41, 21, { t: 'perk', k: 'quick' }); put(25, 6, { t: 'perk', k: 'tough' }); put(30, 17, { t: 'perk', k: 'fizz' });
   R.boxSpots = [[12, 33], [30, 33], [41, 17]]; R.boxAt = 0; placeBox();
   put(39, 15, { t: 'pap' });
   // street lamps along the roads: dark until the power comes on
@@ -253,7 +253,7 @@ function startRounds(lk) {
 }
 function endRounds() {
   $('#over').classList.remove('on'); $('#btnMenu').textContent = '🎒'; GM = 'camp'; R = null; document.body.classList.remove('rounds'); zombies = []; state = null; G.state = null; mode = 'title';
-  genHome(4242); showTitle();
+  if (World.CAMP0) World.CAMP = World.CAMP0; genHome(4242); showTitle();   // put the camp's fence position back
 }
 function gameOver() {
   sleeping = true; sfx.ko(); player.act = null; const best = Math.max(R.best, R.round);
@@ -291,6 +291,7 @@ function rUpdate(dt) {
   }
   // a zombie that hasn't gotten anywhere for 8 seconds (and isn't busy) quietly comes back in at a window
   for (const z of zombies) { if (z.dead || z.spawn > 0) continue; if (z.sx === undefined || Math.hypot(z.x - z.sx, z.y - z.sy) > .6 || z.atk > 0 || z.wind > 0 || z.stun > 0) { z.sx = z.x; z.sy = z.y; z.stk = 0 } else if ((z.stk += dt) > 8) { z.dead = 1; z.fade = 0; R.spawned--; } }
+  R.boost = Math.max(0, (R.boost || 0) - dt);
   R.insta = Math.max(0, R.insta - dt); R.dbl = Math.max(0, R.dbl - dt);
   // health comes back when you haven't been bitten for a moment
   R.regenT -= dt; if (R.regenT <= 0 && state.health < R.maxhp) state.health = Math.min(R.maxhp, state.health + 45 * dt);
@@ -346,7 +347,7 @@ function rOnKill(z, melee) {
   if (R.drops < 4 && Math.random() < .03) { R.drops++; R.pws.push({ k: pick(['ammo', 'ammo', 'insta', 'double', 'double', 'nuke', 'carpenter']), x: z.x, y: z.y - .2, t: 0 }) }
 }
 function rHurtPlayer(z) {
-  state.health -= z.dmg; R.regenT = 4; player.inv = .55; sfx.hurt(); shake(.25); $('#hurt').classList.remove('on'); void $('#hurt').offsetWidth; $('#hurt').classList.add('on');
+  state.health -= 34; R.regenT = 4; player.inv = 1; R.boost = .8;   // 3 bites to go down; a moment of safety and a burst of speed to get away sfx.hurt(); shake(.25); $('#hurt').classList.remove('on'); void $('#hurt').offsetWidth; $('#hurt').classList.add('on');
   const d = Math.hypot(player.x - z.x, player.y - z.y) || 1; player.kx = (player.x - z.x) / d * .4; player.ky = (player.y - z.y) / d * .4; z.lunge = .3;
   if (state.health <= 0) {
     if (R.perks.second) { delete R.perks.second; state.health = R.maxhp * .6; player.inv = 2.5; banner('Second Wind!'); sfx.heal(); for (const q of zombies) if (!q.dead && Math.hypot(q.x - player.x, q.y - player.y) < 4) { const dd = Math.hypot(q.x - player.x, q.y - player.y) || 1; q.kx = (q.x - player.x) / dd * 1.5; q.ky = (q.y - player.y) / dd * 1.5; q.stun = 2 } hudSig = '' }

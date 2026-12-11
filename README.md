@@ -15,8 +15,11 @@ Pick **Town Rounds** on the title screen for an endless, round-based mode in the
 - Points: +10 per hit, +50 per kill, +120 for a melee kill. Spend them on **doors** to open the Market Street, Old Inn and Smithy Yard; **wall buys** (chalk drawings: Six-Shooter, Double-Barrel, Tommy Gun, Lever Rifle, Pump Shotgun, and the Machete, which replaces your bat; buy a gun again for ammo); the **Mystery Box** (950, random gun including Big Bertha, the Crossbow, the Torch Spitter flamethrower, the Boom Tube grenade launcher and the Zapper; sometimes a teddy bear appears and it flies off to another spot); and **perk machines**: Tough Tonic (twice the health), Quick Cola (faster reload), Double Fizz (faster, harder shots), Second Wind (get back up once).
 - Turn on the **power** in the Old Inn to wake up the perk machines (Second Wind works without it).
 - Power-ups drop now and then: Max Ammo, Insta-Kill, Double Points, Kaboom and Carpenter.
-- Each round has more zombies (8 in round 1); from round 2 some jog and from round 4 some sprint. The bat has a short cooldown between swings. Health comes back when you haven't been bitten for a few seconds. Your best round is saved.
-- Guns aim for you at the nearest zombie you're facing toward. Hold the button to keep firing.
+- Each round has more zombies (6 in round 1); from round 2 some jog and from round 4 some sprint. The bat has a short cooldown between swings. Health comes back when you haven't been bitten for a few seconds. Your best round is saved.
+- Guns aim for you at the nearest zombie you're facing toward. Hold the button to keep firing. Guns only reload on their own when empty; tap ↻ (or R on a keyboard) to reload early.
+- You get 30 seconds to explore before round 1, and 20-second breaks after rounds 1 and 2. Early rounds spawn slowly.
+- Wall guns are lit-up boards with their name and price showing when you're near. Better guns unlock in later rounds: Pistol, Double-Barrel and Six-Shooter from the start; Tommy Gun and Machete in round 3; Lever Rifle in round 5; Pump Shotgun in round 6; Big Bertha in round 8. The Mystery Box also only gives its best guns (Torch Spitter, Boom Tube, Zapper) from round 7.
+- **Upgrade Anvil** (Smithy Yard, needs power): upgrade the gun you're holding twice: 5,000 for level 2 (about twice the damage, 50% more ammo, new name) and 8,000 for level 3 (★, much stronger, double ammo).
 
 Controls: drag on the left side of the screen to walk. The big button swings your bat or uses what you're holding (hold it to keep swinging), and opens gates and fixes fences when a ! shows. The small button switches items. 🔨 opens the Build menu. On a keyboard: WASD, Space, 1–8, Q to switch, B to build, I for the bag.
 

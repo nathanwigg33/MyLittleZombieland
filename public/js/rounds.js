@@ -10,20 +10,32 @@ const BEST_KEY = 'mlz_best_round', LOOK_KEY = 'mlz_look';
 // ---------- weapons ----------
 // dmg per bullet, rate = seconds between shots, rel = reload seconds, rng = range in tiles
 const GUNS = {
-  pistol: { n: 'Pistol', mag: 8, res: 48, dmg: 2, rate: .28, rel: 1.1, rng: 7.5, snd: 'pistol' },
-  shotgun: { n: 'Double-Barrel', mag: 2, res: 30, dmg: 4, pel: 3, rate: .45, rel: 1.7, rng: 4.5, snd: 'shotgun', wall: 500 },
-  smg: { n: 'Tommy Gun', mag: 30, res: 180, dmg: 2, rate: .085, rel: 1.6, rng: 7, auto: 1, snd: 'smg', wall: 1000 },
-  rifle: { n: 'Lever Rifle', mag: 8, res: 64, dmg: 7, pierce: 3, rate: .42, rel: 1.9, rng: 11, snd: 'rifle', wall: 1250 },
-  lmg: { n: 'Big Bertha', mag: 75, res: 300, dmg: 3, rate: .1, rel: 2.6, rng: 8.5, auto: 1, snd: 'smg' },
+  pistol: { n: 'Pistol', mag: 8, res: 48, dmg: 2, rate: .28, rel: 1.1, rng: 7.5, snd: 'pistol', wall: 400, unlock: 1 },
+  shotgun: { n: 'Double-Barrel', mag: 2, res: 30, dmg: 4, pel: 3, rate: .45, rel: 1.7, rng: 4.5, snd: 'shotgun', wall: 500, unlock: 1 },
+  smg: { n: 'Tommy Gun', mag: 30, res: 180, dmg: 2, rate: .085, rel: 1.6, rng: 7, auto: 1, snd: 'smg', wall: 1000, unlock: 3 },
+  rifle: { n: 'Lever Rifle', mag: 8, res: 64, dmg: 7, pierce: 3, rate: .42, rel: 1.9, rng: 11, snd: 'rifle', wall: 1250, unlock: 5 },
+  lmg: { n: 'Big Bertha', mag: 75, res: 300, dmg: 3, rate: .1, rel: 2.6, rng: 8.5, auto: 1, snd: 'smg', wall: 2500, unlock: 8 },
   zapper: { n: 'Zapper', mag: 4, res: 24, dmg: 16, chain: 5, rate: .55, rel: 2, rng: 8, snd: 'zap', wonder: 1 },
-  revolver: { n: 'Six-Shooter', mag: 6, res: 42, dmg: 6, pierce: 2, rate: .42, rel: 1.6, rng: 9, snd: 'revolver', wall: 750 },
-  pump: { n: 'Pump Shotgun', mag: 6, res: 42, dmg: 4, pel: 5, rate: .62, rel: 2.2, rng: 5, snd: 'shotgun', wall: 1500 },
+  revolver: { n: 'Six-Shooter', mag: 6, res: 42, dmg: 5, rate: .42, rel: 1.6, rng: 9, snd: 'revolver', wall: 750, unlock: 1 },
+  pump: { n: 'Pump Shotgun', mag: 6, res: 42, dmg: 4, pel: 5, rate: .62, rel: 2.2, rng: 5, snd: 'shotgun', wall: 1500, unlock: 6 },
   crossbow: { n: 'Crossbow', mag: 1, res: 30, dmg: 15, pierce: 6, rate: .3, rel: .95, rng: 12, snd: 'bow', bolt: 1 },
   flamer: { n: 'Torch Spitter', mag: 80, res: 240, dmg: 1.5, flame: 1, rate: .07, rel: 2.4, rng: 3.6, auto: 1, snd: 'flame' },
   boomtube: { n: 'Boom Tube', mag: 1, res: 16, dmg: 26, boom: 1.9, rate: .4, rel: 1.8, rng: 10, snd: 'boom' },
 };
 // melee you can buy off a wall: replaces your bat
-const MELEE = { machete: { n: 'Machete', wall: 1500 } };
+const MELEE = { machete: { n: 'Machete', wall: 1500, unlock: 3 } };
+// the Upgrade Anvil: each gun can be upgraded twice
+const UPG = { pistol: 'Peacemaker', shotgun: 'Double Trouble', revolver: 'Hand Cannon', smg: 'Typewriter', rifle: 'Thunder Lever', pump: 'Boomstick', lmg: 'Bertha Deluxe', crossbow: 'Heartseeker', flamer: "Dragon's Breath", boomtube: 'Doom Tube', zapper: 'Mega Zapper' };
+const LVL = [null, { dm: 1, mm: 1 }, { dm: 2.2, mm: 1.5 }, { dm: 3.6, mm: 2 }], PAP_COST = [0, 5000, 8000];
+const gMag = s => Math.ceil(GUNS[s.id].mag * LVL[s.lv || 1].mm), gRes = s => Math.ceil(GUNS[s.id].res * LVL[s.lv || 1].mm);
+const gName = s => (s.lv || 1) === 1 ? GUNS[s.id].n : UPG[s.id] + ((s.lv || 1) === 3 ? ' ★' : '');
+// what the Mystery Box can give: better guns only show up in later rounds
+function boxPool() {
+  const p = ['shotgun', 'revolver', 'smg', 'smg', 'revolver', 'shotgun'];
+  if (R.round >= 4) p.push('rifle', 'pump', 'crossbow', 'lmg', 'rifle', 'pump');
+  if (R.round >= 7) p.push('flamer', 'boomtube', 'zapper', 'crossbow', 'lmg', 'flamer', 'boomtube');
+  return p;
+}
 ITEMS.machete = { n: 'Machete', icon: 'ic_machete', tool: 'bat', d: 'Hits much harder and swings faster than the bat.' };
 for (const k in GUNS) ITEMS[k] = { n: GUNS[k].n, icon: 'ic_' + k, gun: k, d: '' };
 const BOX_POOL = ['shotgun', 'smg', 'rifle', 'lmg', 'zapper', 'revolver', 'pump', 'crossbow', 'crossbow', 'flamer', 'flamer', 'boomtube', 'boomtube', 'lmg'];
@@ -38,7 +50,7 @@ const ZONES = { square: 'Town Square', market: 'Market Street', inn: 'Old Inn', 
 
 // ---------- the town ----------
 Object.assign(OBJ, {
-  junk: { solid: 1 }, rwall: { solid: 1 }, win: { solid: 1, wall: 6 }, door: { solid: 1 }, bld: { solid: 1 }, perk: { solid: 1 }, box: { solid: 1 }, power: { solid: 1 }, stall: { solid: 1 }, well: { solid: 1 },
+  junk: { solid: 1 }, pap: { solid: 1 }, rwall: { solid: 1 }, win: { solid: 1, wall: 6 }, door: { solid: 1 }, bld: { solid: 1 }, perk: { solid: 1 }, box: { solid: 1 }, power: { solid: 1 }, stall: { solid: 1 }, well: { solid: 1 },
 });
 function genTown() {
   const g = World.ground = new Uint8Array(W * H).fill(GRASS), o = World.objs = new Array(W * H).fill(null);
@@ -66,7 +78,7 @@ function genTown() {
   win(4, 9, 'inn', -1, 0); win(10, 4, 'inn', 0, -1); win(22, 4, 'inn', 0, -1);
   win(31, 4, 'yard', 0, -1); win(40, 4, 'yard', 0, -1); win(43, 14, 'yard', 1, 0);
   // wall guns (chalk drawings on the wall)
-  o[idx(27, 31)].buy = 'shotgun'; o[idx(16, 35)].buy = 'pistol'; o[idx(39, 35)].buy = 'smg'; o[idx(4, 15)].buy = 'rifle'; o[idx(43, 8)].buy = 'shotgun';
+  o[idx(27, 31)].buy = 'shotgun'; o[idx(16, 35)].buy = 'pistol'; o[idx(39, 35)].buy = 'smg'; o[idx(4, 15)].buy = 'rifle'; o[idx(43, 8)].buy = 'lmg';
   o[idx(4, 27)].buy = 'revolver'; o[idx(29, 35)].buy = 'machete'; o[idx(36, 4)].buy = 'pump';
   o[idx(18, 4)] = { t: 'power' };
   // buildings (solid; owner tile is the bottom-left)
@@ -81,6 +93,7 @@ function genTown() {
   // perk machines, the Mystery Box spots, lamps
   put(24, 21, { t: 'perk', k: 'second' }); put(41, 21, { t: 'perk', k: 'quick' }); put(25, 6, { t: 'perk', k: 'tough' }); put(30, 17, { t: 'perk', k: 'fizz' });
   R.boxSpots = [[12, 33], [30, 33], [41, 17]]; R.boxAt = 0; placeBox();
+  put(39, 15, { t: 'pap' });
   for (const [x, y] of [[5, 20], [26, 20], [5, 34], [26, 34], [28, 20], [42, 20], [28, 34], [42, 34], [5, 5], [26, 5], [5, 18], [26, 18], [28, 5], [42, 5], [28, 18], [42, 18], [12, 26], [19, 29]]) if (!o[idx(x, y)]) put(x, y, { t: 'torch' });
   // a few bushes and bits of junk inside so it doesn't look empty
   for (let k = 0; k < 40; k++) { const x = ri(5, 42), y = ri(5, 34); if (!o[idx(x, y)] && g[idx(x, y)] === GRASS && x !== 27 && y !== 19) put(x, y, Math.random() < .6 ? { t: 'grass', v: ri(0, 7) } : { t: 'deco', v: ri(0, 7) }) }
@@ -92,7 +105,7 @@ function addObstacles() {
   const o = World.objs, keep = new Set(), must = [];
   const near = (x, y, r) => { for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (inb(xx, yy)) keep.add(idx(xx, yy)) };
   o.forEach((q, i) => { if (!q) return; const x = i % W, y = (i / W) | 0;
-    if (q.t === 'door' || q.t === 'win' || q.t === 'perk' || q.t === 'power' || (q.t === 'rwall' && q.buy)) { near(x, y, 1); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (inb(nx, ny) && nx > 4 && nx < 43 && ny > 4 && ny < 35 && !World.solid(nx, ny)) must.push(idx(nx, ny)) } } });
+    if (q.t === 'door' || q.t === 'win' || q.t === 'perk' || q.t === 'power' || q.t === 'pap' || (q.t === 'rwall' && q.buy)) { near(x, y, 1); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (inb(nx, ny) && nx > 4 && nx < 43 && ny > 4 && ny < 35 && !World.solid(nx, ny)) must.push(idx(nx, ny)) } } });
   for (const [x, y] of R.boxSpots) { near(x, y, 1); must.push(idx(x, y + 1)) }
   near(15, 24, 2); near(15, 26, 1);
   const start = idx(15, 24);
@@ -101,7 +114,7 @@ function addObstacles() {
     while (q.length) { const i = q.pop(), x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (!inb(nx, ny)) continue; const ni = idx(nx, ny); if (seen[ni]) continue; const ob = o[ni]; if (ob && ob.t !== 'door' && OBJ[ob.t] && OBJ[ob.t].solid) continue; if (World.ground[ni] === WATER) continue; seen[ni] = 1; q.push(ni) } }
     return must.every(i => seen[i]);
   };
-  const kinds = ['crate', 'crate', 'barrel', 'barrel', 'boulder', 'stump', 'minecart', 'bush', 'anvil'];
+  const kinds = ['crate', 'crate', 'barrel', 'barrel', 'boulder', 'stump', 'minecart', 'bush', 'barrel'];
   let placed = 0;
   for (let tries = 0; tries < 400 && placed < 70; tries++) {
     const cx = ri(6, 41), cy = ri(6, 33); if (cx === 27 || cy === 19) continue;
@@ -140,6 +153,7 @@ function makeRoundsArt() {
   mk('pw_double', P => { P(INK, 1, 3, 14, 10); P('#f2c94c', 2, 4, 12, 8); P(INK, 3, 6, 1, 1); P(INK, 4, 7, 1, 1); P(INK, 5, 8, 1, 1); P(INK, 5, 6, 1, 1); P(INK, 3, 8, 1, 1); P(INK, 8, 5, 4, 1); P(INK, 11, 6, 1, 2); P(INK, 8, 8, 4, 1); P(INK, 8, 9, 1, 1); P(INK, 8, 10, 4, 1) });
   mk('pw_nuke', P => { P(INK, 3, 4, 10, 10); P('#3a3a44', 4, 5, 8, 8); P('#6a6a78', 5, 6, 3, 2); P(INK, 9, 1, 2, 4); P('#ffb03a', 11, 0, 2, 2); P('#ffe86a', 12, 0, 1, 1) });
   mk('pw_carpenter', P => { P(INK, 2, 2, 10, 5); P('#8a909c', 3, 3, 8, 3); P('#c8ccd2', 3, 3, 8, 1); P(INK, 6, 6, 4, 9); P('#b07848', 7, 6, 2, 8) });
+  for (const id of Object.keys(GUNS)) { const base = AT['ic_' + id][0], c = mkc(16, 16), g = c.getContext('2d'); g.drawImage(tintCanvas(base, [.85, .6, 1.25], [30, 0, 40]), 0, 0); g.fillStyle = '#ffe86a'; g.fillRect(13, 1, 1, 3); g.fillRect(12, 2, 3, 1); g.fillStyle = '#fff'; g.fillRect(2, 12, 1, 1); AT['ic_' + id + '_up'] = [c] }
   mk('ic_points', P => { P(INK, 3, 3, 10, 10); P('#f2c94c', 4, 4, 8, 8); P('#ffe8a0', 4, 4, 8, 1); P('#b88a1a', 7, 5, 2, 6) });
 }
 function drawPerkMachine(g, o, x, y, t) {
@@ -198,19 +212,26 @@ function drawTownWall(g, o, x, y, t) {
     P(INK, -5, -13, 10, 10); P('#6a6e78', -4, -12, 8, 8); P(R.power ? '#7cf07c' : '#ef5a3c', 2, -11, 2, 2);
     P(INK, -2, R.power ? -18 : -9, 2, 8); P('#c8ccd2', -1, R.power ? -17 : -8, 1, 6); P('#c8321e', -2, R.power ? -19 : -3, 3, 2);
   }
-  if (o.buy) { const ic = whiteOf(AT['ic_' + o.buy][0]); g.globalAlpha = .85; g.drawImage(ic, cx - 8 + sh, by - 15); g.globalAlpha = 1 }
+  if (o.buy) {   // a lit-up board on the wall with the weapon on it
+    const it = GUNS[o.buy] || MELEE[o.buy], locked = R && Math.max(1, R.round) < (it.unlock || 1), pulse = .5 + .5 * Math.sin(t * 3 + x);
+    if (!locked) { g.fillStyle = `rgba(255,220,120,${.18 + .17 * pulse})`; g.fillRect(cx - 11, by - 20, 22, 18) }
+    P(INK, -10, -19, 20, 16); P(locked ? '#5a4a3a' : '#f2c94c', -9, -18, 18, 14); P(locked ? '#3a2e24' : '#7a4a2a', -8, -17, 16, 12);
+    g.globalAlpha = locked ? .35 : 1; g.drawImage(AT['ic_' + o.buy][0], cx - 8, by - 19); g.globalAlpha = 1;
+    if (locked) { P(INK, -3, -11, 6, 6); P('#c8ccd2', -2, -10, 4, 4); P(INK, -2, -14, 4, 4); P('#c8ccd2', -1, -13, 2, 3); P(INK, 0, -9, 1, 2) }
+  }
 }
 
 // ---------- start / end ----------
 function startRounds(lk) {
+  if (!$('#btnR').dataset.w) { $('#btnR').dataset.w = 1; $('#btnR').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); manualReload() }) }
   GM = 'rounds'; document.body.classList.add('rounds');
-  R = { round: 0, phase: 'break', t: 3, toSpawn: 0, spawned: 0, killed: 0, points: 500, earned: 0, kills: 0, power: false, perks: {}, open: { square: 1 },
+  R = { round: 0, phase: 'break', t: 30, pap: { state: null, t: 0, item: null }, toSpawn: 0, spawned: 0, killed: 0, points: 500, earned: 0, kills: 0, power: false, perks: {}, open: { square: 1 },
     box: { state: null, t: 0, uses: 0 }, boxGone: false, insta: 0, dbl: 0, drops: 0, pws: [], tracers: [], fireT: 0, relT: 0, flashT: 0, boardT: 0, regenT: 0, maxhp: 100, best: +(localStorage.getItem(BEST_KEY) || 0), pops: [] };
   state = G.state = { look: lk, inv: new Array(INV_SIZE).fill(null), sel: 1, health: 100, food: 100, time: 23 * 60, day: 1, opts: { sound: true }, stats: { kills: 0 }, horde: null };
   state.inv[0] = { id: 'bat', n: 1 }; state.inv[1] = { id: 'pistol', n: 1, mag: 8, res: 48 };
   genTown(); player = mkPlayer(15.5, 24.5); player.dir = 's'; look = buildCharacter(lk); drops = []; zombies = []; parts = []; FF.dirty = 1;
   $('#btnMenu').textContent = '⏸'; mode = 'play'; paused = false; $('#title').classList.remove('on'); $('#hud').classList.add('on'); snapCam(); hudSig = '';
-  banner('Hollow Creek'); setTimeout(() => toast('Zombies break in through the windows. Hold the button by a window to board it up (+10).'), 1500);
+  banner('Hollow Creek'); setTimeout(() => toast('You have 30 seconds to look around before round 1.'), 1300); setTimeout(() => toast('Zombies break in through the windows. Hold the button by a window to board it up (+10).'), 5500);
   renderHotbar(); rHUD(true);
 }
 function endRounds() {
@@ -238,7 +259,7 @@ function addPoints(n, x, y) { n *= R.dbl > 0 ? 2 : 1; R.points += n; R.earned +=
 function spend(cost) { if (R.points < cost) { toast(`You need ${cost} points.`); sfx.no(); return false } R.points -= cost; sfx.buy(); hudSig = ''; return true }
 
 // ---------- rounds ----------
-const roundCount = r => r <= 5 ? [8, 11, 16, 22, 28][r - 1] : Math.min(28 + (r - 5) * 6, 100);
+const roundCount = r => r <= 5 ? [6, 9, 14, 20, 26][r - 1] : Math.min(26 + (r - 5) * 6, 100);
 const zHp = r => r < 10 ? 3 + Math.round(r * 1.8) : Math.round(20 * Math.pow(1.1, r - 9));
 function nextRound() {
   R.round++; R.phase = 'active'; R.toSpawn = roundCount(R.round); R.spawned = 0; R.killed = 0; R.t = 1; R.drops = 0;
@@ -248,8 +269,8 @@ function rUpdate(dt) {
   if (R.phase === 'break') { R.t -= dt; if (R.t <= 0) nextRound() }
   else {
     R.t -= dt; const alive = zombies.filter(z => !z.dead).length, cap = Math.min(30, 10 + R.round * 2);
-    if (R.spawned < R.toSpawn && R.t <= 0 && alive < cap) { if (rSpawnZombie()) R.spawned++; R.t = Math.max(.3, 1.8 - R.round * .13) * rnd(.6, 1.2) }
-    if (R.spawned >= R.toSpawn && !alive) { R.phase = 'break'; R.t = 10; sfx.roundEnd(); toast(`Round ${R.round} cleared! Next round in 10 seconds.`) }
+    if (R.spawned < R.toSpawn && R.t <= 0 && alive < cap) { if (rSpawnZombie()) R.spawned++; R.t = (R.round === 1 ? 3.2 : R.round === 2 ? 2.5 : Math.max(.3, 1.9 - R.round * .13)) * rnd(.7, 1.2) }
+    if (R.spawned >= R.toSpawn && !alive) { R.phase = 'break'; R.t = R.round < 3 ? 20 : 12; sfx.roundEnd(); toast(`Round ${R.round} cleared! Next round in ${Math.round(R.t)} seconds.`) }
   }
   // a zombie that hasn't gotten anywhere for 8 seconds (and isn't busy) quietly comes back in at a window
   for (const z of zombies) { if (z.dead || z.spawn > 0) continue; if (z.sx === undefined || Math.hypot(z.x - z.sx, z.y - z.sy) > .6 || z.atk > 0 || z.wind > 0 || z.stun > 0) { z.sx = z.x; z.sy = z.y; z.stk = 0 } else if ((z.stk += dt) > 8) { z.dead = 1; z.fade = 0; R.spawned--; } }
@@ -261,9 +282,8 @@ function rUpdate(dt) {
   R.fireT -= dt; R.flashT -= dt;
   const s = selItem(), gun = s && GUNS[s.id];
   if (gun) {
-    if (R.relT > 0) { R.relT -= dt; if (R.relT <= 0) { const k = Math.min(gun.mag - s.mag, s.res); s.mag += k; s.res -= k; sfx.reload2(); hudSig = '' } }
+    if (R.relT > 0) { R.relT -= dt; if (R.relT <= 0) { const k = Math.min(gMag(s) - s.mag, s.res); s.mag += k; s.res -= k; sfx.reload2(); hudSig = '' } }
     else if (s.mag <= 0 && s.res > 0) startReload(s, gun);
-    else if (!aHeld && s.mag < gun.mag && s.res > 0 && R.fireT < -1.4) startReload(s, gun);
     if (aHeld && !rTarget() && (gun.auto || !R.firedThisPress)) tryFire(s, gun);
   }
   // holding the button at a window puts boards back
@@ -274,6 +294,8 @@ function rUpdate(dt) {
     else if (b.state === 'ready' && b.t > 9) { b.state = null; toast('The box took the gun back.') }
     else if (b.state === 'teddy' && b.t > 2) { b.state = null; R.boxGone = true; addPoints(950); poof(R.boxSpots[R.boxAt][0] + .5, R.boxSpots[R.boxAt][1] + .5); World.place(...R.boxSpots[R.boxAt], null); FF.dirty = 1; toast('Bye bye! The Mystery Box flew to another part of town.');
       setTimeout(() => { if (!R) return; let k; do { k = ri(0, R.boxSpots.length - 1) } while (k === R.boxAt); R.boxAt = k; R.boxGone = false; b.uses = 0; placeBox() }, 4000) } }
+  // the Upgrade Anvil hammers away for a few seconds
+  const P = R.pap; if (P.state === 'work') { P.t += dt; P.ck -= dt; if (P.ck <= 0) { P.ck = .45; sfx.clang(); for (let k = 0; k < 8; k++) parts.push({ x: 39.5, y: 15.4, z: 1, vx: rnd(-2, 2), vy: rnd(-1, 1), vz: rnd(1, 3), col: pick(['#ffe86a', '#ffb03a', '#d8a0ff']), life: rnd(.2, .5) }) } if (P.t > 3.5) { P.state = 'ready'; sfx.boxDone(); hudSig = '' } }
   // power-ups
   for (const p of R.pws) { p.t += dt; if (Math.hypot(p.x - player.x, p.y - .3 - player.y) < .7) { p.gone = 1; powerUp(p.k) } if (p.t > 26) p.gone = 1 }
   R.pws = R.pws.filter(p => !p.gone);
@@ -290,7 +312,7 @@ function rSpawnZombie() {
     if (!inb(x, y) || World.solid(x, y)) continue;
     const r = R.round, sprint = r >= 4 && Math.random() < Math.min(.12 * (r - 3), .65), jog = !sprint && r >= 2 && Math.random() < Math.min(.25 * (r - 1), .9);
     const hp = zHp(r);
-    zombies.push({ x: x + .5, y: y + .8, v: ri(0, ZFR.length - 1), kind: 'horde', run: sprint, hp, max: hp, sp: (sprint ? 2.2 : jog ? 1.45 : .9) * rnd(.92, 1.1), dir: 's', side: 1, at: rnd(0, 5), moving: false,
+    zombies.push({ x: x + .5, y: y + .8, v: ri(0, ZFR.length - 1), kind: 'horde', run: sprint, hp, max: hp, sp: (sprint ? 2.2 : jog ? 1.45 : r === 1 ? .8 : .9) * rnd(.92, 1.1), dir: 's', side: 1, at: rnd(0, 5), moving: false,
       st: 'chase', wt: 0, wx: x, wy: y, atk: 0, wind: 0, stun: 0, flash: 0, kx: 0, ky: 0, groan: rnd(2, 8), spawn: .8, dmg: 50 });
     return true;
   }
@@ -330,7 +352,7 @@ function tryFire(s, gun) {
   R.firedThisPress = true;
   if (s.mag <= 0) { if (s.res <= 0) { sfx.empty(); R.fireT = .3; toast('Out of ammo! Buy more at a wall gun, or switch weapons.') } return }
   s.mag--; R.fireT = gun.rate * (R.perks.fizz ? .66 : 1); R.flashT = .06; hudSig = '';
-  const dmgMul = R.perks.fizz ? 1.5 : 1, tgt = pickTarget(gun.rng);
+  const dmgMul = (R.perks.fizz ? 1.5 : 1) * LVL[s.lv || 1].dm, tgt = pickTarget(gun.rng), up = (s.lv || 1) > 1;
   let ax, ay; if (tgt) { ax = tgt.x - player.x; ay = (tgt.y - .35) - (player.y - .35); if (Math.abs(ax) > Math.abs(ay)) { player.dir = ax < 0 ? 'l' : 'r'; player.side = ax < 0 ? -1 : 1 } else player.dir = ay < 0 ? 'n' : 's' } else [ax, ay] = faceVec();
   const l = Math.hypot(ax, ay) || 1; ax /= l; ay /= l;
   const ox = player.x + ax * .45, oy = player.y - .45 + ay * .3;
@@ -338,7 +360,7 @@ function tryFire(s, gun) {
   if (gun.chain) {   // the Zapper: lightning that jumps from zombie to zombie
     let from = { x: ox, y: oy }, hit = new Set(), cur = tgt;
     if (!cur) { R.tracers.push({ x1: ox, y1: oy, x2: ox + ax * 4, y2: oy + ay * 4, t: 0, zap: 1 }); return }
-    for (let k = 0; k < gun.chain && cur; k++) { R.tracers.push({ x1: from.x, y1: from.y, x2: cur.x, y2: cur.y - .4, t: -.05, zap: 1 }); hit.add(cur); hurtZombie(cur, gun.dmg * dmgMul, false); from = { x: cur.x, y: cur.y - .4 };
+    for (let k = 0; k < gun.chain && cur; k++) { R.tracers.push({ x1: from.x, y1: from.y, x2: cur.x, y2: cur.y - .4, t: -.05, zap: 1, up }); hit.add(cur); hurtZombie(cur, gun.dmg * dmgMul, false); from = { x: cur.x, y: cur.y - .4 };
       let nx = null, nd = 3.2; for (const z of zombies) { if (z.dead || hit.has(z)) continue; const d = Math.hypot(z.x - from.x, z.y - .4 - from.y); if (d < nd) { nd = d; nx = z } } cur = nx }
     return;
   }
@@ -367,7 +389,7 @@ function tryFire(s, gun) {
     let end = gun.rng; for (let t = .2; t < gun.rng; t += .2) if (!losClear(ox, oy, ox + dx * t, oy + dy * t)) { end = t; break }
     const n = Math.min(hits.length, gun.pierce || 1); if (n) end = hits[n - 1][0];
     for (let k = 0; k < n; k++) { const z = hits[k][1], fall = pellets > 1 ? clamp(1.2 - hits[k][0] / gun.rng, .35, 1) : 1; hurtZombie(z, gun.dmg * dmgMul * fall, false) }
-    R.tracers.push({ x1: ox, y1: oy, x2: ox + dx * end, y2: oy + dy * end, t: 0, bolt: gun.bolt });
+    R.tracers.push({ x1: ox, y1: oy, x2: ox + dx * end, y2: oy + dy * end, t: 0, bolt: gun.bolt, up });
   }
 }
 
@@ -378,12 +400,22 @@ function rTarget() {
   for (const [x, y] of cells) {
     const r = World.owner(x, y); if (!r) continue; const o = r.o;
     if (o.t === 'door') return { kind: 'door', o, x, y, label: `Open the way to ${ZONES[o.to]}`, cost: o.cost };
+    if (o.t === 'rwall' && o.buy) { const it = GUNS[o.buy] || MELEE[o.buy]; if (Math.max(1, R.round) < (it.unlock || 1)) return { kind: 'info', label: `${it.n} unlocks in round ${it.unlock}` } }
     if (o.t === 'rwall' && MELEE[o.buy]) { if (state.inv.some(q => q && q.id === o.buy)) return { kind: 'info', label: `You have the ${MELEE[o.buy].n}` }; return { kind: 'wall', o, x, y, label: `Buy ${MELEE[o.buy].n}`, cost: MELEE[o.buy].wall } }
-    if (o.t === 'rwall' && o.buy) { const s = state.inv.find(q => q && q.id === o.buy), gn = GUNS[o.buy], cost = s ? Math.round((gn.wall || 500) / 2) : (gn.wall || 500); return { kind: 'wall', o, x, y, label: s ? `${gn.n} ammo` : `Buy ${gn.n}`, cost } }
+    if (o.t === 'rwall' && o.buy) { const s = state.inv.find(q => q && q.id === o.buy), gn = GUNS[o.buy], cost = s ? ((s.lv || 1) > 1 ? 2500 : Math.round((gn.wall || 500) / 2)) : (gn.wall || 500); return { kind: 'wall', o, x, y, label: s ? `${gName(s)} ammo` : `Buy ${gn.n}`, cost } }
     if (o.t === 'win' && o.hp < 6) return { kind: 'win', o, x, y, label: 'Hold to board up the window (+10)' };
     if (o.t === 'perk') { const p = PERKS[o.k]; if (R.perks[o.k]) return { kind: 'info', label: `${p.n} — you have it` }; if (!R.power && o.k !== 'second') return { kind: 'info', label: `${p.n} — needs the power on` }; return { kind: 'perk', o, x, y, label: `${p.n}: ${p.d}`, cost: p.cost } }
     if (o.t === 'box') { const b = R.box; if (b.state === 'ready') return { kind: 'boxtake', o, x, y, label: `Take the ${GUNS[b.gun].n}` }; if (b.state) return { kind: 'info', label: 'The box is spinning…' }; return { kind: 'box', o, x, y, label: 'Mystery Box', cost: 950 } }
     if (o.t === 'power' && !R.power) return { kind: 'power', o, x, y, label: 'Turn on the power' };
+    if (o.t === 'pap') {
+      const P = R.pap, s = selItem();
+      if (!R.power) return { kind: 'info', label: 'Upgrade Anvil — needs the power on' };
+      if (P.state === 'work') return { kind: 'info', label: 'The anvil is working…' };
+      if (P.state === 'ready') return { kind: 'paptake', o, x, y, label: `Take the ${gName({ id: P.item.id, lv: (P.item.lv || 1) + 1 })}` };
+      if (!s || !GUNS[s.id]) return { kind: 'info', label: 'Upgrade Anvil — hold a gun to upgrade it' };
+      const lv = s.lv || 1; if (lv >= 3) return { kind: 'info', label: `${gName(s)} is fully upgraded` };
+      return { kind: 'pap', o, x, y, label: `Upgrade to ${gName({ id: s.id, lv: lv + 1 })}`, cost: PAP_COST[lv] };
+    }
   }
   return null;
 }
@@ -395,8 +427,10 @@ function rAction() {
     if (t.kind === 'door') { if (spend(t.cost)) { World.objs.forEach((o, i) => { if (o && o.t === 'door' && o.id === t.o.id) { World.objs[i] = null; chips(i % W + .5, ((i / W) | 0) + .5, '#a0703f', 10) } }); R.open[t.o.to] = 1; FF.dirty = 1; sfx.crash(); banner(ZONES[t.o.to]) } return }
     if (t.kind === 'wall') { if (spend(t.cost)) giveGun(t.o.buy); return }
     if (t.kind === 'perk') { if (spend(t.cost)) { R.perks[t.o.k] = 1; if (t.o.k === 'tough') { R.maxhp = 200; state.health = 200 } sfx.perk(); banner(PERKS[t.o.k].n); hudSig = '' } return }
-    if (t.kind === 'box') { if (spend(950)) { const b = R.box; b.state = 'roll'; b.t = 0; b.uses++; b.teddy = b.uses > 3 && Math.random() < .25; const owned = state.inv.filter(q => q).map(q => q.id); const pool = BOX_POOL.filter(g => !owned.includes(g)); b.gun = pick(pool.length ? pool : BOX_POOL); sfx.box() } return }
+    if (t.kind === 'box') { if (spend(950)) { const b = R.box; b.state = 'roll'; b.t = 0; b.uses++; b.teddy = b.uses > 3 && Math.random() < .25; const owned = state.inv.filter(q => q).map(q => q.id), all = boxPool(); const pool = all.filter(g => !owned.includes(g)); b.gun = pick(pool.length ? pool : all); sfx.box() } return }
     if (t.kind === 'boxtake') { giveGun(R.box.gun, true); R.box.state = null; return }
+    if (t.kind === 'pap') { const s = selItem(), lv = s.lv || 1; if (spend(PAP_COST[lv])) { R.pap = { state: 'work', t: 0, item: s, ck: 0 }; state.inv[state.sel] = null; state.sel = 0; R.relT = 0; sfx.clang(); renderHotbar(); hudSig = '' } return }
+    if (t.kind === 'paptake') { const it = R.pap.item; it.lv = (it.lv || 1) + 1; it.mag = gMag(it); it.res = gRes(it); R.pap = { state: null, t: 0, item: null }; placeGun(it); sfx.perk(); banner(gName(it)); return }
     if (t.kind === 'power') { R.power = true; sfx.power(); banner('The power is on!'); toast('The perk machines are working now.'); return }
     if (t.kind === 'win') { R.boardT = 0; return }
     if (t.kind === 'info') { toast(t.label); return }
@@ -408,11 +442,21 @@ function rAction() {
 function giveGun(id, fromBox) {
   if (MELEE[id]) { state.inv[0] = { id, n: 1 }; state.sel = 0; banner(MELEE[id].n); renderHotbar(); hudSig = ''; return }
   const gn = GUNS[id], have = state.inv.find(q => q && q.id === id);
-  if (have) { have.res = gn.res; have.mag = gn.mag; sfx.reload2(); toast(`${gn.n} ammo refilled.`); hudSig = ''; return }
+  if (have) { have.res = gRes(have); have.mag = gMag(have); sfx.reload2(); toast(`${gName(have)} ammo refilled.`); hudSig = ''; return }
+  placeGun({ id, n: 1, lv: 1, mag: gn.mag, res: gn.res }); banner(gn.n);
+}
+// you can carry two guns (plus your melee weapon); a third one replaces the gun you're holding
+function placeGun(item) {
   const guns = state.inv.map((q, i) => q && GUNS[q.id] ? i : -1).filter(i => i >= 0);
   let slot = state.inv.indexOf(null);
-  if (guns.length >= 2) slot = GUNS[(selItem() || {}).id] ? state.sel : guns[guns.length - 1];   // you can carry two guns: swap out the one you're holding
-  state.inv[slot] = { id, n: 1, mag: gn.mag, res: gn.res }; state.sel = slot; R.relT = 0; banner(gn.n); renderHotbar(); hudSig = '';
+  if (guns.length >= 2) slot = GUNS[(selItem() || {}).id] ? state.sel : guns[guns.length - 1];
+  state.inv[slot] = item; state.sel = slot; R.relT = 0; renderHotbar(); hudSig = '';
+}
+function manualReload() {
+  if (GM !== 'rounds' || !R || sleeping) return; const s = selItem(), gun = s && GUNS[s.id];
+  if (!gun) { toast('Hold a gun to reload.'); return } if (R.relT > 0) return;
+  if (s.mag >= gMag(s)) { toast('Already full.'); return } if (s.res <= 0) { toast('No spare ammo. Buy more at the wall.'); sfx.empty(); return }
+  startReload(s, gun);
 }
 function rebuild(t) {
   if (zombies.some(z => !z.dead && Math.hypot(z.x - (t.x + .5), z.y - (t.y + .5)) < .9)) return;
@@ -438,7 +482,7 @@ function rDrawWorld(g, t) {
   for (const tr of R.tracers) {
     if (tr.t < 0) continue;
     if (tr.zap) { g.strokeStyle = 'rgba(160,230,255,.95)'; g.lineWidth = 1.5; g.beginPath(); const n = 6; g.moveTo(tr.x1 * 16, tr.y1 * 16); for (let k = 1; k <= n; k++) { const f = k / n; g.lineTo((tr.x1 + (tr.x2 - tr.x1) * f) * 16 + (k < n ? rnd(-3, 3) : 0), (tr.y1 + (tr.y2 - tr.y1) * f) * 16 + (k < n ? rnd(-3, 3) : 0)) } g.stroke() }
-    else { g.strokeStyle = tr.bolt ? 'rgba(150,100,60,.95)' : tr.smoke ? 'rgba(200,200,210,.7)' : 'rgba(255,240,170,.9)'; g.lineWidth = tr.bolt || tr.smoke ? 2 : 1; g.beginPath(); g.moveTo(tr.x1 * 16, tr.y1 * 16); g.lineTo(tr.x2 * 16, tr.y2 * 16); g.stroke() }
+    else { g.strokeStyle = tr.up && !tr.smoke ? 'rgba(220,140,255,.95)' : tr.bolt ? 'rgba(150,100,60,.95)' : tr.smoke ? 'rgba(200,200,210,.7)' : 'rgba(255,240,170,.9)'; g.lineWidth = tr.bolt || tr.smoke ? 2 : 1; g.beginPath(); g.moveTo(tr.x1 * 16, tr.y1 * 16); g.lineTo(tr.x2 * 16, tr.y2 * 16); g.stroke() }
   }
 }
 // a little gun in the player's hands
@@ -453,15 +497,52 @@ function rDrawGun(g, before) {
   else { const y0 = back ? fy - 14 : fy - 9, h = 5 + long; g.fillRect(fx + 2, y0, 4, back ? h - 2 : h); g.fillStyle = col; g.fillRect(fx + 3, y0 + 1, 2, (back ? h - 2 : h) - 2);
     if (R.flashT > 0 && !back) { g.fillStyle = '#ffe86a'; g.fillRect(fx + 2, y0 + h, 4, 3) } }
 }
+// the Upgrade Anvil: a stone block with an anvil and glowing runes
+function drawPap(g, x, y, t) {
+  const cx = x * 16 + 8, by = y * 16 + 16, on = R && R.power, P = (c, a, b, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(cx + a, by + b, w, h) };
+  g.fillStyle = 'rgba(30,20,10,.3)'; g.beginPath(); g.ellipse(cx, by - 1, 9, 3, 0, 0, 7); g.fill();
+  P(INK, -8, -10, 16, 10); P(ST[1], -7, -9, 14, 8); P(ST[3], -7, -9, 14, 1);
+  if (on) for (let k = 0; k < 4; k++) { P(`rgba(210,140,255,${.5 + .5 * Math.sin(t * 4 + k)})`, -6 + k * 4, -6, 2, 2) }
+  const s = AT.anvil[0]; g.drawImage(s, Math.round(cx - s.width / 2), by - 9 - s.height);
+  const st = R && R.pap.state;
+  if (st === 'ready') { const s2 = AT[iconOf({ id: R.pap.item.id, lv: (R.pap.item.lv || 1) + 1 })] ? AT['ic_' + R.pap.item.id + '_up'][0] : AT['ic_' + R.pap.item.id][0]; g.drawImage(s2, cx - 8, by - 34 + Math.round(Math.sin(t * 3) * 2)) }
+  if (st === 'work') { g.fillStyle = `rgba(255,200,120,${.4 + .3 * Math.sin(t * 20)})`; g.fillRect(cx - 4, by - 18, 8, 3) }
+}
+// names and prices float over wall guns, perks, the box and the anvil when you're near them
+function rDrawLabels(c, cxf, cyf) {
+  const px = Math.floor(player.x), py = Math.floor(player.y), L = [];
+  for (let y = Math.max(0, py - 6); y <= Math.min(H - 1, py + 6); y++) for (let x = Math.max(0, px - 7); x <= Math.min(W - 1, px + 7); x++) {
+    const o = World.objs[idx(x, y)]; if (!o) continue; let a = null, b = null, lock = false, dy = 22;
+    if (o.t === 'rwall' && o.buy) { const it = GUNS[o.buy] || MELEE[o.buy], have = state.inv.find(q => q && q.id === o.buy); a = have && GUNS[o.buy] ? gName(have) + ' ammo' : it.n; lock = Math.max(1, R.round) < (it.unlock || 1); b = lock ? `Round ${it.unlock}` : have && MELEE[o.buy] ? '✓' : have ? ((have.lv || 1) > 1 ? 2500 : Math.round(it.wall / 2)) : it.wall }
+    else if (o.t === 'perk') { a = PERKS[o.k].n; b = R.perks[o.k] ? '✓' : PERKS[o.k].cost; lock = !R.power && o.k !== 'second'; dy = 30 }
+    else if (o.t === 'box' && !R.boxGone) { a = 'Mystery Box'; b = 950; dy = 38 }
+    else if (o.t === 'pap') { a = 'Upgrade Anvil'; b = R.power ? '5000+' : 'Power'; lock = !R.power; dy = 30 }
+    else continue;
+    if (Math.hypot(x + .5 - player.x, y + .5 - player.y) > 6.5) continue;
+    L.push([(x * 16 + 8 - cxf) * SC, (y * 16 + 16 - dy - cyf) * SC, a, b, lock]);
+  }
+  const fs = Math.round(Math.max(13 * dpr, 6 * SC)); c.font = `800 ${fs}px Nunito, sans-serif`; c.textAlign = 'left'; c.textBaseline = 'middle';
+  for (const [X, Y, a, b, lock] of L) {
+    const bs = String(b), wa = c.measureText(a).width, wb = c.measureText(bs).width, pad = fs * .4, w = wa + wb + pad * 3, h = fs * 1.5, x0 = Math.round(X - w / 2), y0 = Math.round(Y - h);
+    c.globalAlpha = lock ? .7 : .92; c.fillStyle = 'rgba(20,14,10,.85)'; c.fillRect(x0, y0, w, h);
+    c.fillStyle = lock ? '#9a8a7a' : '#fff3c8'; c.fillText(a, x0 + pad, y0 + h / 2);
+    c.fillStyle = lock ? '#6a5a4a' : (typeof b === 'number' && R.points < b ? '#8a3a2a' : '#f2c94c'); c.fillRect(x0 + wa + pad * 1.6, y0 + 3, wb + pad * .8, h - 6);
+    c.fillStyle = lock ? '#d8c8b8' : '#3a1e08'; c.fillText(bs, x0 + wa + pad * 2, y0 + h / 2);
+  }
+  c.globalAlpha = 1; c.textBaseline = 'alphabetic';
+}
 // ---------- HUD ----------
 function rHUD(force) {
   const s = selItem(), gun = s && GUNS[s.id], t = rTarget();
-  const sig = [R.points, R.round, R.phase, s && s.id, s && s.mag, s && s.res, R.relT > 0, t && t.label, t && t.cost, Object.keys(R.perks).join(), R.insta > 0, R.dbl > 0, Math.round(state.health)].join('|');
+  const nx = R.phase === 'break' ? Math.ceil(R.t) : 0;
+  const sig = [nx, R.pap.state, R.points, R.round, R.phase, s && s.id, s && s.mag, s && s.res, R.relT > 0, t && t.label, t && t.cost, Object.keys(R.perks).join(), R.insta > 0, R.dbl > 0, Math.round(state.health)].join('|');
   if (sig === hudSig && !force) return; hudSig = sig;
   const rr = $('#rRound'); rr.innerHTML = R.round <= 5 && R.round > 0 ? '<span class="tally">' + '<i></i>'.repeat(Math.min(R.round, 4)) + (R.round === 5 ? '<i class="sl"></i>' : '') + '</span>' : (R.round || '');
+  $('#rNext').classList.toggle('on', !!nx); if (nx) $('#rNext').textContent = `Round ${R.round + 1} starts in ${nx}`;
+  $('#btnR').classList.toggle('need', !!(gun && R.relT <= 0 && s.res > 0 && s.mag <= Math.max(1, Math.floor(gMag(s) * .25))));
   $('#rPts').innerHTML = `<b>${R.points}</b>` + R.pops.map(p => `<span class="pop" style="animation-delay:-${p.t}s">+${p.n}</span>`).slice(-1).join('');
   $('#rPerks').innerHTML = Object.keys(R.perks).map(k => `<i style="background:${PERKS[k].col[0]};border-color:${PERKS[k].col[1]}" title="${PERKS[k].n}">${PERKS[k].n[0]}</i>`).join('') + (R.insta > 0 ? '<img src="' + iconURL('pw_insta') + '">' : '') + (R.dbl > 0 ? '<img src="' + iconURL('pw_double') + '">' : '');
-  $('#rAmmo').innerHTML = gun ? `<span>${gun.n}</span><b>${R.relT > 0 ? 'Reloading…' : s.mag + ' <small>/ ' + s.res + '</small>'}</b>` : `<span>${ITEMS[s ? s.id : 'bat'].n}</span><b>${s && s.id === 'machete' ? 'Slash!' : 'Bonk!'}</b>`;
+  $('#rAmmo').innerHTML = gun ? `<span class="${(s.lv || 1) > 1 ? 'up' : ''}">${gName(s)}</span><b>${R.relT > 0 ? 'Reloading…' : s.mag + ' <small>/ ' + s.res + '</small>'}</b>` : `<span>${ITEMS[s ? s.id : 'bat'].n}</span><b>${s && s.id === 'machete' ? 'Slash!' : 'Bonk!'}</b>`;
   const pr = $('#prompt'); if (t && t.kind !== 'info' || (t && t.kind === 'info')) { pr.innerHTML = esc(t.label) + (t.cost ? ` <b class="${R.points >= t.cost ? '' : 'no'}">${t.cost}</b>` : ''); pr.classList.add('on') } else pr.classList.remove('on');
   $('#btnA').classList.toggle('talk', !!(t && t.kind !== 'info' && t.kind !== 'win'));
   const hf = clamp(state.health / R.maxhp, 0, 1); $('#hpF').style.height = hf * 100 + '%'; $('#hpF').style.background = hf > .5 ? '#ef5a3c' : '#b81e10';
@@ -492,6 +573,7 @@ Object.assign(sfx, {
   flame: () => noise(.09, .05, 300),
   boom: () => { noise(.06, .1, 1200); tone(220, .1, 'square', .03, 0, 120) },
   kaboom: () => { noise(.5, .3, 120); tone(60, .5, 'sawtooth', .08, 0, 30) },
+  clang: () => { tone(1800, .15, 'triangle', .04, 0, 1700); tone(900, .25, 'square', .02, 0, 880); noise(.05, .08, 3000) },
   roundEnd: () => { [147, 175, 220, 294].forEach((f, i) => tone(f, .6, 'triangle', .045, i * .3)) },
 });
 

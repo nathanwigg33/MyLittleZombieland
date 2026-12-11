@@ -80,3 +80,13 @@ body.rounds #hurt.on{animation:hurtf .5s ease-out}
 #over .o1{font-size:20px;font-weight:800;margin:4px 0 10px}
 #over .o2{text-align:left;margin-bottom:12px}
 @media (max-width:560px){#rRound{font-size:44px}#rAmmo{right:auto;left:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);text-align:left}body.rounds #prompt.on{bottom:calc(env(safe-area-inset-bottom) + 170px);white-space:normal;text-align:center}}
+
+#btnR{display:none}
+body.rounds #btnR{display:flex;align-items:center;justify-content:center;position:fixed;right:calc(env(safe-area-inset-right) + 112px);bottom:calc(env(safe-area-inset-bottom) + 132px);width:52px;height:52px;border-radius:50%;background:#fbe6bf;border:3px solid #5b2e12;box-shadow:inset 0 -3px 0 #e8a35a,0 3px 0 rgba(0,0,0,.3);z-index:6;font-size:26px;font-weight:900;color:#5b2e12;padding:0}
+body.rounds #btnR.dn,body.rounds #btnR:active{transform:translateY(2px)}
+body.rounds #btnR.need{background:#f2c94c;animation:pulse .8s infinite}
+@media (orientation: landscape) and (max-height: 540px){body.rounds #btnR{bottom:calc(env(safe-area-inset-bottom) + 72px);right:calc(env(safe-area-inset-right) + 102px)}}
+#rNext{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);background:rgba(20,14,10,.8);color:#fff3c8;border:2px solid #c81e12;border-radius:10px;padding:4px 14px;font-weight:900;font-size:16px;z-index:6;pointer-events:none}
+#rNext.on{display:block}
+@media (max-width:560px){#rNext{top:calc(env(safe-area-inset-top) + 76px)}}
+#rAmmo span.up{color:#e0a8ff}

@@ -611,11 +611,13 @@ function awayReport() {
 
 // ---------- HUD ----------
 const hbBase = () => Math.floor(Math.min(state.sel || 0, state.inv.length - 1) / HOTBAR) * HOTBAR;
+// upgraded guns (Town Rounds) have their own shiny icon
+const iconOf = s => (s.lv > 1 && AT[ITEMS[s.id].icon + '_up']) ? ITEMS[s.id].icon + '_up' : ITEMS[s.id].icon;
 function renderHotbar() {
   const hb = $('#hotbar'); if (hb.children.length !== HOTBAR) { hb.innerHTML = ''; for (let i = 0; i < HOTBAR; i++) { const s = document.createElement('div'); s.className = 'slot'; s.innerHTML = '<img><span class="n"></span>'; s.addEventListener('pointerdown', e => { e.stopPropagation(); ensureAudio(); state.sel = hbBase() + i; sfx.tap(); renderHotbar() }); hb.appendChild(s) } }
   const base = hbBase(), rows = Math.ceil(state.inv.length / HOTBAR); hb.dataset.row = base ? `Row ${base / HOTBAR + 1} of ${rows}` : '';
-  [...hb.children].forEach((el, k) => { const i = base + k, s = state.inv[i]; el.classList.toggle('sel', i === state.sel); const img = el.querySelector('img'); if (s) { img.src = iconURL(ITEMS[s.id].icon); img.style.visibility = 'visible' } else img.style.visibility = 'hidden'; el.querySelector('.n').textContent = s && s.n > 1 ? s.n : '' });
-  const s = selItem(); $('#btnA img').src = s ? iconURL(ITEMS[s.id].icon) : ''; $('#btnA img').style.visibility = s ? 'visible' : 'hidden';
+  [...hb.children].forEach((el, k) => { const i = base + k, s = state.inv[i]; el.classList.toggle('sel', i === state.sel); const img = el.querySelector('img'); if (s) { img.src = iconURL(iconOf(s)); img.style.visibility = 'visible' } else img.style.visibility = 'hidden'; el.querySelector('.n').textContent = s && s.n > 1 ? s.n : '' });
+  const s = selItem(); $('#btnA img').src = s ? iconURL(iconOf(s)) : ''; $('#btnA img').style.visibility = s ? 'visible' : 'hidden';
 }
 let hudSig = '';
 function updateHUD() {
@@ -727,6 +729,7 @@ function setupInput() {
     if (k === ' ' || k === 'e' || k === 'enter') { e.preventDefault(); if (!e.repeat) { aHeld = true; action() } }
     if (GM === 'rounds' && (k === 'b' || k === 'i')) return;
     if (/^[1-8]$/.test(k)) { state.sel = hbBase() + (+k - 1); renderHotbar() }
+    if (k === 'r' && GM === 'rounds') manualReload();
     if (k === 'q') { cycleItem(); if (GM === 'rounds') { R.relT = 0; hudSig = '' } renderHotbar() }
     if (k === 'b') menuOpen ? closeMenu() : openMenu('build');
     if (k === 'i' || k === 'escape') { if ($('#binM').classList.contains('on')) closeChest(); else menuOpen ? closeMenu() : openMenu('bag') }
@@ -846,6 +849,7 @@ function render() {
   ctx.drawImage(buf2, -ox, -oy, bw * SC, bh * SC);
   // floating damage numbers
   ctx.font = `800 ${Math.round(7 * SC)}px Nunito, sans-serif`; ctx.textAlign = 'center';
+  if (GM === 'rounds' && R && showPlayer) rDrawLabels(ctx, cxf, cyf);
   for (const f of floats) { const X = (f.x * 16 - cxf) * SC, Y = (f.y * 16 - f.t * 10 - cyf) * SC; ctx.globalAlpha = 1 - f.t / .8; ctx.fillStyle = '#3a1e08'; ctx.fillText(f.txt, X + SC * .6, Y + SC * .6); ctx.fillStyle = '#fff3d0'; ctx.fillText(f.txt, X, Y) } ctx.globalAlpha = 1;
   // light & night
   const [dark, warm] = dayLight();
@@ -854,7 +858,7 @@ function render() {
     lx.globalCompositeOperation = 'source-over'; lx.clearRect(0, 0, bw, bh); lx.fillStyle = `rgba(10,16,40,${dark})`; lx.fillRect(0, 0, bw, bh);
     lx.globalCompositeOperation = 'destination-out';
     const lamp = (wx, wy, r, a) => { const sx = wx * 16 - cx, sy = wy * 16 - cy; const gr = lx.createRadialGradient(sx, sy, 2, sx, sy, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = gr; lx.fillRect(sx - r, sy - r, r * 2, r * 2) };
-    for (let y = Math.max(0, y0 - 5); y <= Math.min(H - 1, y1 + 5); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(W - 1, x1 + 5); x++) { const o = World.objs[idx(x, y)]; if (!o) continue; if (o.t === 'campfire') lamp(x + .5, y + .2, 46 + Math.sin(GT * 7) * 3, .92); else if (o.t === 'torch') lamp(x + .5, y - .6, (GM === 'rounds' ? 56 : 38) + Math.sin(GT * 6 + x) * 2, .88); else if (o.t === 'perk' && (R.power || o.k === 'second')) lamp(x + .5, y - .4, 26, .8); else if (o.t === 'box') lamp(x + .5, y - .5, 30, .7) }
+    for (let y = Math.max(0, y0 - 5); y <= Math.min(H - 1, y1 + 5); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(W - 1, x1 + 5); x++) { const o = World.objs[idx(x, y)]; if (!o) continue; if (o.t === 'campfire') lamp(x + .5, y + .2, 46 + Math.sin(GT * 7) * 3, .92); else if (o.t === 'torch') lamp(x + .5, y - .6, (GM === 'rounds' ? 56 : 38) + Math.sin(GT * 6 + x) * 2, .88); else if (o.t === 'perk' && (R.power || o.k === 'second')) lamp(x + .5, y - .4, 26, .8); else if (o.t === 'box') lamp(x + .5, y - .5, 30, .7); else if (o.t === 'rwall' && o.buy) lamp(x + .5, y - .2, 26, .8); else if (o.t === 'pap' && R.power) lamp(x + .5, y - .4, 34, .85) }
     if (showPlayer) lamp(player.x, player.y - .5, GM === 'rounds' ? 44 : 30, GM === 'rounds' ? .7 : .5);
     ctx.drawImage(light, -ox, -oy, bw * SC, bh * SC);
     if (dark > .3) { ctx.globalCompositeOperation = 'lighter'; for (let k = 0; k < 10; k++) { const fx = (hash(k, 1) * W * 16 + Math.sin(GT * .4 + k) * 20 - cxf) * SC, fy = (hash(k, 2) * H * 16 + Math.cos(GT * .3 + k) * 14 - cyf) * SC; if (fx < 0 || fy < 0 || fx > cv.width || fy > cv.height) continue; ctx.fillStyle = `rgba(200,255,150,${.4 + .4 * Math.sin(GT * 3 + k * 2)})`; ctx.fillRect(Math.round(fx), Math.round(fy), SC, SC) } ctx.globalCompositeOperation = 'source-over' }

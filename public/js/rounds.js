@@ -61,7 +61,7 @@ const ZONES = { square: 'Town Square', market: 'Market Street', inn: 'Old Inn', 
 
 // ---------- the town ----------
 Object.assign(OBJ, {
-  junk: { solid: 1 }, pap: { solid: 1 }, slamp: { solid: 1 }, rwall: { solid: 1 }, win: { solid: 1, wall: 6 }, door: { solid: 1 }, bld: { solid: 1 }, perk: { solid: 1 }, box: { solid: 1 }, power: { solid: 1 }, stall: { solid: 1 }, well: { solid: 1 },
+  junk: { solid: 1 }, wave: { solid: 1 }, pap: { solid: 1 }, slamp: { solid: 1 }, rwall: { solid: 1 }, win: { solid: 1, wall: 6 }, door: { solid: 1 }, bld: { solid: 1 }, perk: { solid: 1 }, box: { solid: 1 }, power: { solid: 1 }, stall: { solid: 1 }, well: { solid: 1 },
 });
 function genTown() {
   const g = World.ground = new Uint8Array(W * H).fill(GRASS), o = World.objs = new Array(W * H).fill(null);
@@ -240,7 +240,7 @@ function drawTownWall(g, o, x, y, t) {
     P(INK, -2, R.power ? -18 : -9, 2, 8); P('#c8ccd2', -1, R.power ? -17 : -8, 1, 6); P('#c8321e', -2, R.power ? -19 : -3, 3, 2);
   }
   if (o.buy) {   // a lit-up board on the wall with the weapon on it
-    const it = GUNS[o.buy] || MELEE[o.buy], locked = R && Math.max(1, R.round) < (it.unlock || 1), pulse = .5 + .5 * Math.sin(t * 3 + x);
+    const it = GUNS[o.buy] || MELEE[o.buy], locked = R && !R.range && Math.max(1, R.round) < (it.unlock || 1), pulse = .5 + .5 * Math.sin(t * 3 + x);
     if (!locked) { g.fillStyle = `rgba(255,220,120,${.18 + .17 * pulse})`; g.fillRect(cx - 11, by - 20, 22, 18) }
     P(INK, -10, -19, 20, 16); P(locked ? '#5a4a3a' : '#f2c94c', -9, -18, 18, 14); P(locked ? '#3a2e24' : '#7a4a2a', -8, -17, 16, 12);
     g.globalAlpha = locked ? .35 : 1; g.drawImage(AT['ic_' + o.buy][0], cx - 8, by - 19); g.globalAlpha = 1;
@@ -248,8 +248,48 @@ function drawTownWall(g, o, x, y, t) {
   }
 }
 
+// ---------- SHOOTING RANGE: try every weapon for free ----------
+const RANGE_GUNS = ['pistol', 'shotgun', 'revolver', 'pump', 'blunder', 'smg', 'nailgun', 'ranger', 'warhawk', 'burst', 'rifle', 'sniper', 'crossbow', 'lmg', 'minigun', 'flamer', 'frost', 'boomtube', 'raygun', 'zapper', 'machete'];
+function genRange() {
+  const g = World.ground = new Uint8Array(W * H).fill(GRASS), o = World.objs = new Array(W * H).fill(null), put = (x, y, ob) => { o[idx(x, y)] = ob };
+  World.soil = {}; if (!World.CAMP0) World.CAMP0 = World.CAMP; World.CAMP = { x0: -99, y0: -99, x1: -98, y1: -98 };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const e = Math.min(x, y, W - 1 - x, H - 1 - y); if (e < 3) put(x, y, { t: 'wild', k: pick(['oak', 'tree2']), v: ri(0, 3) }) }
+  for (let x = 4; x <= 43; x++) { put(x, 4, { t: 'rwall' }); put(x, 35, { t: 'rwall' }) }
+  for (let y = 4; y <= 35; y++) { put(4, y, { t: 'rwall' }); put(43, y, { t: 'rwall' }) }
+  // shooting lanes of dirt, a firing line and the gun rack along the back wall
+  for (let y = 15; y <= 34; y++) for (let x = 5; x <= 42; x++) if ((x - 5) % 7 < 3) g[idx(x, y)] = DIRT;
+  for (let x = 5; x <= 42; x++) g[idx(x, 13)] = DIRT;
+  RANGE_GUNS.forEach((id, k) => { if (k < 19) o[idx(6 + k * 2, 4)].buy = id; else o[idx(4, 8 + (k - 19) * 3)].buy = id });
+  put(22, 9, { t: 'pap' }); put(27, 9, { t: 'wave' });
+  for (const [x, y] of [[5, 5], [42, 5], [5, 14], [42, 14], [5, 34], [42, 34], [15, 9], [33, 9]]) if (!o[idx(x, y)]) put(x, y, { t: 'slamp' });
+  for (const x of [6, 9, 12, 33, 36, 39]) put(x, 14, { t: 'junk', k: 'barrel' });   // a low wall of barrels at the ends of the firing line
+  // practice zombies stand in rows at different distances
+  R.homes = []; for (const y of [19, 26, 32]) for (const x of [9, 16, 23, 30, 37]) R.homes.push({ x: x + .5, y: y + .7, t: 0 });
+}
+function startRange(lk) {
+  startRounds(lk, true);
+}
+function spawnDummy(h) {
+  const hp = 30; zombies.push({ x: h.x, y: h.y, hx: h.x, hy: h.y, v: ri(0, ZFR.length - 1), kind: 'dummy', dummy: 1, run: false, hp, max: hp, sp: 0, dir: 's', side: 1, at: 0, moving: false, st: 'chase', wt: 0, wx: 0, wy: 0, atk: 0, wind: 0, stun: 0, flash: 0, kx: 0, ky: 0, groan: 99, spawn: .6, dmg: 0, home: h });
+}
+// the big red button: a wave of real zombies that chase you (they can't hurt you here)
+function rangeWave() {
+  R.waves = (R.waves || 0) + 1; const lvl = Math.min(4 + R.waves * 2, 20); let n = 0;
+  for (let k = 0; k < 60 && n < 10; k++) {
+    const x = ri(6, 41), y = ri(28, 33); if (World.solid(x, y)) continue; n++;
+    const hp = zHp(lvl), run = Math.random() < .3;
+    zombies.push({ x: x + .5, y: y + .8, v: ri(0, ZFR.length - 1), kind: 'horde', run, hp, max: hp, sp: (run ? 2.1 : 1.1) * rnd(.9, 1.1), dir: 'n', side: 1, at: 0, moving: false, st: 'chase', wt: 0, wx: x, wy: y, atk: 0, wind: 0, stun: 0, flash: 0, kx: 0, ky: 0, groan: rnd(1, 5), spawn: .8, dmg: 0 });
+  }
+  banner(`Zombie wave! (round ${lvl} strength)`, true); sfx.roundStart();
+}
+function drawWaveButton(g, x, y, t) {
+  const cx = x * 16 + 8, by = y * 16 + 16, P = (c, a, b, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(cx + a, by + b, w, h) };
+  g.fillStyle = 'rgba(30,20,10,.3)'; g.beginPath(); g.ellipse(cx, by - 1, 7, 2.5, 0, 0, 7); g.fill();
+  P(INK, -5, -12, 10, 12); P('#6a6e78', -4, -11, 8, 10); P('#8a909c', -4, -11, 8, 1);
+  P(INK, -4, -16, 8, 5); P('#c81e12', -3, -15, 6, 3); P(Math.sin(t * 5) > 0 ? '#ff6a4a' : '#ef3a2a', -2, -15, 3, 1);
+}
 // ---------- start / end ----------
-function startRounds(lk) {
+function startRounds(lk, range) {
   if (R && R.tips) R.tips.forEach(clearTimeout);
   $('#hotbar').dataset.mode = '';
   if (!$('#btnM').dataset.w) { $('#btnM').dataset.w = 1; let hm = null; const up = () => { $('#btnM').classList.remove('dn'); clearInterval(hm) }; $('#btnM').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); $('#btnM').classList.add('dn'); rMelee(); clearInterval(hm); hm = setInterval(rMelee, 120) }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#btnM').addEventListener(ev, up) }
@@ -259,8 +299,10 @@ function startRounds(lk) {
     box: { state: null, t: 0, uses: 0 }, boxGone: false, insta: 0, dbl: 0, drops: 0, pws: [], tracers: [], fireT: 0, relT: 0, flashT: 0, boardT: 0, regenT: 0, maxhp: 100, best: +(localStorage.getItem(BEST_KEY) || 0), pops: [] };
   state = G.state = { look: lk, inv: new Array(INV_SIZE).fill(null), sel: 1, health: 100, food: 100, time: 23 * 60, day: 1, opts: { sound: true }, stats: { kills: 0 }, horde: null };
   state.inv = [{ id: 'bat', n: 1 }, { id: 'pistol', n: 1, mag: 8, res: 48 }, null];   // melee + two gun slots
-  genTown(); player = mkPlayer(15.5, 24.5); player.dir = 's'; look = buildCharacter(lk); drops = []; zombies = []; parts = []; FF.dirty = 1;
+  if (range) { R.range = true; R.power = true; R.powerT = -10; R.phase = 'range'; R.points = 0; genRange() } else genTown();
+  player = range ? mkPlayer(24.5, 11.7) : mkPlayer(15.5, 24.5); player.dir = 's'; look = buildCharacter(lk); drops = []; zombies = []; parts = []; FF.dirty = 1;
   $('#btnMenu').textContent = '⏸'; mode = 'play'; paused = false; $('#title').classList.remove('on'); $('#hud').classList.add('on'); snapCam(); hudSig = '';
+  if (range) { banner('Shooting Range'); $('#toasts').innerHTML = ''; (R.tips = []).push(setTimeout(() => toast('Grab any gun off the rack for free. The anvil upgrades it for free too.'), 1200), setTimeout(() => toast('The red button sends a wave of zombies. You can’t get hurt here.'), 5200)); renderHotbar(); rHUD(true); return }
   banner('Hollow Creek'); $('#toasts').innerHTML = ''; (R.tips = []).push(setTimeout(() => toast('You have 10 seconds before round 1.'), 1000), setTimeout(() => toast('Zombies break in through the windows. Hold the button by a window to board it up (+10).'), 4500));
   renderHotbar(); rHUD(true);
 }
@@ -278,11 +320,12 @@ function gameOver() {
   $('#oAgain').onclick = () => { sfx.tap(); el.classList.remove('on'); sleeping = false; startRounds(state.look) };
   $('#oQuit').onclick = () => { sfx.tap(); sleeping = false; endRounds() };
 }
-function roundsFromTitle() {
+function rangeFromTitle() { roundsFromTitle(true) }
+function roundsFromTitle(range) {
   let lk = null; try { lk = JSON.parse(localStorage.getItem(LOOK_KEY) || 'null') } catch (e) { }
   if (!lk && hasSave()) try { lk = JSON.parse(localStorage.getItem(SAVE_KEY)).st.look } catch (e) { }
   $('#title').classList.remove('on');
-  if (lk) startRounds(lk); else openCreator(l => { try { localStorage.setItem(LOOK_KEY, JSON.stringify(l)) } catch (e) { } startRounds(l) });
+  if (lk) startRounds(lk, range); else openCreator(l => { try { localStorage.setItem(LOOK_KEY, JSON.stringify(l)) } catch (e) { } startRounds(l, range) });
 }
 
 // ---------- points ----------
@@ -297,14 +340,15 @@ function nextRound() {
   hudSig = ''; sfx.roundStart(); const el = $('#rRound'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
 function rUpdate(dt) {
-  if (R.phase === 'break') { R.t -= dt; if (R.t <= 0) nextRound() }
+  if (R.range) { for (const h of R.homes) { const alive = zombies.some(z => z.home === h && !z.dead); if (!alive) { h.t -= dt; if (h.t <= 0) { h.t = 1.5; spawnDummy(h) } } } for (const s of state.inv) if (s && GUNS[s.id] && s.res < gRes(s)) s.res = gRes(s) }   // practice zombies come back; spare ammo never runs out
+  else if (R.phase === 'break') { R.t -= dt; if (R.t <= 0) nextRound() }
   else {
     R.t -= dt; const alive = zombies.filter(z => !z.dead).length, cap = Math.min(36, 10 + R.round * 3);
     if (R.spawned < R.toSpawn && R.t <= 0 && alive < cap) { if (rSpawnZombie()) R.spawned++; R.t = (R.round === 1 ? 3.2 : R.round === 2 ? 2.5 : Math.max(.25, 1.9 - R.round * .16)) * rnd(.7, 1.2) }
     if (R.spawned >= R.toSpawn && !alive) { R.phase = 'break'; R.t = R.round < 3 ? 20 : 12; sfx.roundEnd(); toast(`Round ${R.round} cleared! Next round in ${Math.round(R.t)} seconds.`) }
   }
   // a zombie that hasn't gotten anywhere for 8 seconds (and isn't busy) quietly comes back in at a window
-  for (const z of zombies) { if (z.dead || z.spawn > 0) continue; if (z.sx === undefined || Math.hypot(z.x - z.sx, z.y - z.sy) > .6 || z.atk > 0 || z.wind > 0 || z.stun > 0) { z.sx = z.x; z.sy = z.y; z.stk = 0 } else if ((z.stk += dt) > 8) { z.dead = 1; z.fade = 0; R.spawned--; } }
+  for (const z of zombies) { if (z.dead || z.spawn > 0 || z.dummy) continue; if (z.sx === undefined || Math.hypot(z.x - z.sx, z.y - z.sy) > .6 || z.atk > 0 || z.wind > 0 || z.stun > 0) { z.sx = z.x; z.sy = z.y; z.stk = 0 } else if ((z.stk += dt) > 8) { z.dead = 1; z.fade = 0; R.spawned--; } }
   R.boost = Math.max(0, (R.boost || 0) - dt);
   R.insta = Math.max(0, R.insta - dt); R.dbl = Math.max(0, R.dbl - dt);
   // health comes back when you haven't been bitten for a moment
@@ -354,12 +398,13 @@ function rSpawnZombie() {
   }
   return false;
 }
-function rOnHit(z, dmg, melee) { if (!R.quietHit || Math.random() < .12) addPoints(10) }
+function rOnHit(z, dmg, melee) { if (R.range) return; if (!R.quietHit || Math.random() < .12) addPoints(10) }
 function rOnKill(z, melee) {
-  R.kills++; addPoints(melee ? 120 : 50);
+  R.kills++; if (R.range) return; addPoints(melee ? 120 : 50);
   if (R.drops < 4 && Math.random() < .03) { R.drops++; R.pws.push({ k: pick(['ammo', 'ammo', 'insta', 'double', 'double', 'nuke', 'carpenter']), x: z.x, y: z.y - .2, t: 0 }) }
 }
 function rHurtPlayer(z) {
+  if (R.range) { player.inv = .25; sfx.hurt(); $('#hurt').classList.remove('on'); void $('#hurt').offsetWidth; $('#hurt').classList.add('on'); return }
   state.health -= z.dmg; R.regenT = 4; player.inv = .25;   // 2 bites to go down; every zombie around you can bite at the same time sfx.hurt(); shake(.25); $('#hurt').classList.remove('on'); void $('#hurt').offsetWidth; $('#hurt').classList.add('on');
   const d = Math.hypot(player.x - z.x, player.y - z.y) || 1; player.kx = (player.x - z.x) / d * .4; player.ky = (player.y - z.y) / d * .4; z.lunge = .3;
   if (state.health <= 0) {
@@ -441,6 +486,8 @@ function rTarget() {
   for (const [x, y] of cells) {
     const r = World.owner(x, y); if (!r) continue; const o = r.o;
     if (o.t === 'door') return { kind: 'door', o, x, y, label: `Open the way to ${ZONES[o.to]}`, cost: o.cost };
+    if (o.t === 'rwall' && o.buy && R.range) { const it = GUNS[o.buy] || MELEE[o.buy], have = state.inv.find(q => q && q.id === o.buy); return { kind: 'wall', o, x, y, label: have ? `${have.lv > 1 ? gName(have) : it.n}: refill` : `Take the ${it.n}`, cost: 0 } }
+    if (o.t === 'wave') return { kind: 'wave', o, x, y, label: 'Send a zombie wave' };
     if (o.t === 'rwall' && o.buy) { const it = GUNS[o.buy] || MELEE[o.buy]; if (Math.max(1, R.round) < (it.unlock || 1)) return { kind: 'info', label: `${it.n} unlocks in round ${it.unlock}` } }
     if (o.t === 'rwall' && MELEE[o.buy]) { if (state.inv.some(q => q && q.id === o.buy)) return { kind: 'info', label: `You have the ${MELEE[o.buy].n}` }; return { kind: 'wall', o, x, y, label: `Buy ${MELEE[o.buy].n}`, cost: MELEE[o.buy].wall } }
     if (o.t === 'rwall' && o.buy) { const s = state.inv.find(q => q && q.id === o.buy), gn = GUNS[o.buy], cost = s ? ((s.lv || 1) > 1 ? 2500 : Math.round((gn.wall || 500) / 2)) : (gn.wall || 500); return { kind: 'wall', o, x, y, label: s ? `${gName(s)} ammo` : `Buy ${gn.n}`, cost } }
@@ -454,7 +501,8 @@ function rTarget() {
       if (P.state === 'work') return { kind: 'info', label: 'The anvil is working…' };
       if (P.state === 'ready') return { kind: 'paptake', o, x, y, label: `Take the ${gName({ id: P.item.id, lv: (P.item.lv || 1) + 1 })}` };
       if (!s || !GUNS[s.id]) return { kind: 'info', label: 'Upgrade Anvil — hold a gun to upgrade it' };
-      const lv = s.lv || 1; if (lv >= 3) return { kind: 'info', label: `${gName(s)} is fully upgraded` };
+      const lv = s.lv || 1; if (R.range) return { kind: 'pap', o, x, y, label: lv >= 3 ? `Back to the plain ${GUNS[s.id].n}` : `Upgrade to ${gName({ id: s.id, lv: lv + 1 })}`, cost: 0 };
+      if (lv >= 3) return { kind: 'info', label: `${gName(s)} is fully upgraded` };
       return { kind: 'pap', o, x, y, label: `Upgrade to ${gName({ id: s.id, lv: lv + 1 })}`, cost: PAP_COST[lv] };
     }
   }
@@ -473,6 +521,8 @@ function rAction() {
     if (t.kind === 'boxtake') { const g = R.box.gun; giveGun(g, true); R.box.state = null;
       if (BOX_MOVERS.includes(g)) boxFlyAway(`You got the ${GUNS[g].n}! The Mystery Box flew to another part of town.`);   // a wonder weapon makes the box move
       return }
+    if (t.kind === 'wave') { rangeWave(); return }
+    if (t.kind === 'pap' && R.range) { const s = selItem(); s.lv = (s.lv || 1) >= 3 ? 1 : (s.lv || 1) + 1; s.mag = gMag(s); s.res = gRes(s); sfx.clang(); sfx.perk(); banner(gName(s)); renderHotbar(); hudSig = ''; return }
     if (t.kind === 'pap') { const s = selItem(), lv = s.lv || 1; if (spend(PAP_COST[lv])) { R.pap = { state: 'work', t: 0, item: s, ck: 0 }; state.inv[state.sel] = null; state.sel = 0; R.relT = 0; sfx.clang(); renderHotbar(); hudSig = '' } return }
     if (t.kind === 'paptake') { const it = R.pap.item; it.lv = (it.lv || 1) + 1; it.mag = gMag(it); it.res = gRes(it); R.pap = { state: null, t: 0, item: null }; placeGun(it); sfx.perk(); banner(gName(it)); return }
     if (t.kind === 'power') { R.power = true; R.powerT = GT; sfx.power(); banner('The power is on!'); toast('The perk machines are working now.'); return }
@@ -603,7 +653,7 @@ function drawPap(g, x, y, t) {
   g.fillStyle = 'rgba(30,20,10,.3)'; g.beginPath(); g.ellipse(cx, by - 1, 9, 3, 0, 0, 7); g.fill();
   P(INK, -8, -10, 16, 10); P(ST[1], -7, -9, 14, 8); P(ST[3], -7, -9, 14, 1);
   if (on) for (let k = 0; k < 4; k++) { P(`rgba(210,140,255,${.5 + .5 * Math.sin(t * 4 + k)})`, -6 + k * 4, -6, 2, 2) }
-  const s = AT.anvil[0]; g.drawImage(s, Math.round(cx - s.width / 2), by - 9 - s.height);
+  const s = AT.anvil[0]; g.drawImage(s, Math.round(cx - s.width / 2), by - 6 - s.height);
   const st = R && R.pap.state;
   if (st === 'ready') { const s2 = AT[iconOf({ id: R.pap.item.id, lv: (R.pap.item.lv || 1) + 1 })] ? AT['ic_' + R.pap.item.id + '_up'][0] : AT['ic_' + R.pap.item.id][0]; g.drawImage(s2, cx - 8, by - 34 + Math.round(Math.sin(t * 3) * 2)) }
   if (st === 'work') { g.fillStyle = `rgba(255,200,120,${.4 + .3 * Math.sin(t * 20)})`; g.fillRect(cx - 4, by - 18, 8, 3) }
@@ -613,10 +663,11 @@ function rDrawLabels(c, cxf, cyf) {
   const px = Math.floor(player.x), py = Math.floor(player.y), L = [];
   for (let y = Math.max(0, py - 6); y <= Math.min(H - 1, py + 6); y++) for (let x = Math.max(0, px - 7); x <= Math.min(W - 1, px + 7); x++) {
     const o = World.objs[idx(x, y)]; if (!o) continue; let a = null, b = null, lock = false, dy = 22;
-    if (o.t === 'rwall' && o.buy) { const it = GUNS[o.buy] || MELEE[o.buy], have = state.inv.find(q => q && q.id === o.buy); a = have && GUNS[o.buy] ? gName(have) + ' ammo' : it.n; lock = Math.max(1, R.round) < (it.unlock || 1); b = lock ? `Round ${it.unlock}` : have && MELEE[o.buy] ? '✓' : have ? ((have.lv || 1) > 1 ? 2500 : Math.round(it.wall / 2)) : it.wall }
+    if (o.t === 'rwall' && o.buy) { const it = GUNS[o.buy] || MELEE[o.buy], have = state.inv.find(q => q && q.id === o.buy); a = have && GUNS[o.buy] ? gName(have) + ' ammo' : it.n; lock = !R.range && Math.max(1, R.round) < (it.unlock || 1); b = R.range ? 'Free' : lock ? `Round ${it.unlock}` : have && MELEE[o.buy] ? '✓' : have ? ((have.lv || 1) > 1 ? 2500 : Math.round(it.wall / 2)) : it.wall }
     else if (o.t === 'perk') { a = PERKS[o.k].n; b = R.perks[o.k] ? '✓' : PERKS[o.k].cost; lock = !R.power && o.k !== 'second'; dy = 30 }
     else if (o.t === 'box' && !R.boxGone) { a = 'Mystery Box'; b = 950; dy = 38 }
-    else if (o.t === 'pap') { a = 'Upgrade Anvil'; b = R.power ? '5000+' : 'Power'; lock = !R.power; dy = 30 }
+    else if (o.t === 'pap') { a = 'Upgrade Anvil'; b = R.range ? 'Free' : R.power ? '5000+' : 'Power'; lock = !R.power; dy = 30 }
+    else if (o.t === 'wave') { a = 'Zombie wave'; b = 'Press'; dy = 26 }
     else continue;
     if (Math.hypot(x + .5 - player.x, y + .5 - player.y) > 6.5) continue;
     L.push([(x * 16 + 8 - cxf) * SC, (y * 16 + 16 - dy - cyf) * SC, a, b, lock]);
@@ -637,10 +688,10 @@ function rHUD(force) {
   const nx = R.phase === 'break' ? Math.ceil(R.t) : 0;
   const sig = [nx, R.pap.state, R.points, R.round, R.phase, s && s.id, s && s.mag, s && s.res, R.relT > 0, t && t.label, t && t.cost, Object.keys(R.perks).join(), R.insta > 0, R.dbl > 0, Math.round(state.health)].join('|');
   if (sig === hudSig && !force) return; hudSig = sig;
-  const rr = $('#rRound'); rr.innerHTML = R.round <= 5 && R.round > 0 ? '<span class="tally">' + '<i></i>'.repeat(Math.min(R.round, 4)) + (R.round === 5 ? '<i class="sl"></i>' : '') + '</span>' : (R.round || '');
+  const rr = $('#rRound'); if (R.range) { rr.innerHTML = '<span class="rangeT">Range</span>'; $('#rPts').innerHTML = '' } else rr.innerHTML = R.round <= 5 && R.round > 0 ? '<span class="tally">' + '<i></i>'.repeat(Math.min(R.round, 4)) + (R.round === 5 ? '<i class="sl"></i>' : '') + '</span>' : (R.round || '');
   $('#rNext').classList.toggle('on', !!nx); if (nx) $('#rNext').textContent = `Round ${R.round + 1} starts in ${nx}`;
   $('#btnR').classList.toggle('need', !!(gun && R.relT <= 0 && s.res > 0 && s.mag <= Math.max(1, Math.floor(gMag(s) * .25))));
-  $('#rPts').innerHTML = `<b>${R.points}</b>` + R.pops.map(p => `<span class="pop" style="animation-delay:-${p.t}s">+${p.n}</span>`).slice(-1).join('');
+  if (!R.range) $('#rPts').innerHTML = `<b>${R.points}</b>` + R.pops.map(p => `<span class="pop" style="animation-delay:-${p.t}s">+${p.n}</span>`).slice(-1).join('');
   $('#rPerks').innerHTML = Object.keys(R.perks).map(k => `<i style="background:${PERKS[k].col[0]};border-color:${PERKS[k].col[1]}" title="${PERKS[k].n}">${PERKS[k].n[0]}</i>`).join('') + (R.insta > 0 ? '<img src="' + iconURL('pw_insta') + '">' : '') + (R.dbl > 0 ? '<img src="' + iconURL('pw_double') + '">' : '');
   $('#rAmmo').innerHTML = gun ? `<span class="${(s.lv || 1) > 1 ? 'up' : ''}">${gName(s)}</span><b>${R.relT > 0 ? 'Reloading…' : s.mag + ' <small>/ ' + s.res + '</small>'}</b>` : `<span>${ITEMS[s ? s.id : 'bat'].n}</span><b>${s && s.id === 'machete' ? 'Slash!' : 'Bonk!'}</b>`;
   const pr = $('#prompt'); if (t && t.kind !== 'info' || (t && t.kind === 'info')) { pr.innerHTML = esc(t.label) + (t.cost ? ` <b class="${R.points >= t.cost ? '' : 'no'}">${t.cost}</b>` : ''); pr.classList.add('on') } else pr.classList.remove('on');

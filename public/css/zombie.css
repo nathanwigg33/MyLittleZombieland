@@ -100,3 +100,4 @@ body.rounds #rAmmo{bottom:calc(env(safe-area-inset-bottom) + 244px)}
 @media (orientation: landscape) and (max-height: 540px){body.rounds #btnM{bottom:calc(env(safe-area-inset-bottom) + 100px);right:calc(env(safe-area-inset-right) + 24px);width:56px;height:56px}body.rounds #rAmmo{bottom:calc(env(safe-area-inset-bottom) + 166px)}}
 @media (max-width:560px){body.rounds #rAmmo{bottom:calc(env(safe-area-inset-bottom) + 96px)}}
 body.rounds #hotbar .slot.gone{display:none}
+#rRound .rangeT{font-size:30px;color:#f2c94c;text-shadow:0 3px 0 #3a1e08}

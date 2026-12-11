@@ -447,6 +447,7 @@ function updateZombies(dt) {
     z.flash = Math.max(0, z.flash - dt); if (z.slow) z.slow = Math.max(0, z.slow - dt);
     // knockback
     if (z.kx || z.ky) { const nx = z.x + z.kx * dt * 8, ny = z.y + z.ky * dt * 8; if (!zBlocked(nx, z.y)) z.x = nx; if (!zBlocked(z.x, ny)) z.y = ny; z.kx *= Math.pow(.02, dt); z.ky *= Math.pow(.02, dt); if (Math.abs(z.kx) + Math.abs(z.ky) < .02) z.kx = z.ky = 0 }
+    if (z.dummy) { z.moving = false; z.x += (z.hx - z.x) * Math.min(1, dt * 5); z.y += (z.hy - z.y) * Math.min(1, dt * 5); z.dir = 's'; continue }   // practice zombies stay put
     if (z.stun > 0) { z.stun -= dt; z.moving = false; continue }
     z.groan -= dt; if (z.groan <= 0) { z.groan = rnd(5, 12); if (Math.hypot(z.x - player.x, z.y - player.y) < 9) sfx.groan(.35) }
     const dx = player.x - z.x, dy = player.y - z.y, dp = Math.hypot(dx, dy);
@@ -718,7 +719,7 @@ function setupInput() {
   $('#btnA').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); $('#btnA').classList.add('dn'); aHeld = true; action(); clearInterval(holdA); holdA = setInterval(() => { if (GM === 'rounds') { if (selItem() && ITEMS[selItem().id].tool === 'bat' && !rTarget()) action(); return } if (!interactTarget() && !dlgOpen) action() }, 120) });
   const upA = () => { $('#btnA').classList.remove('dn'); clearInterval(holdA); aHeld = false }; $('#btnA').addEventListener('pointerup', upA); $('#btnA').addEventListener('pointercancel', upA); $('#btnA').addEventListener('pointerleave', upA);
   $('#btnB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); if (GM === 'rounds') rCycle(); else cycleItem(); sfx.tap(); renderHotbar() });
-  $('#btnMenu').onclick = async () => { ensureAudio(); sfx.tap(); if (GM === 'rounds') { aHeld = false; const v = await say(`Paused · Round ${R.round} · ${R.points} points`, [['Keep playing', 0], ['Quit to title', 1]]); if (v) endRounds(); return } openMenu('bag') };
+  $('#btnMenu').onclick = async () => { ensureAudio(); sfx.tap(); if (GM === 'rounds') { aHeld = false; const v = await say(R.range ? 'Paused · Shooting Range' : `Paused · Round ${R.round} · ${R.points} points`, [['Keep playing', 0], ['Quit to title', 1]]); if (v) endRounds(); return } openMenu('bag') };
   $('#btnBuild').onclick = () => { ensureAudio(); sfx.tap(); openMenu('build') };
   $('#binM .x').onclick = closeChest; $('#binM').addEventListener('pointerdown', e => { if (e.target.id === 'binM') closeChest() });
   $('#menu .x').onclick = closeMenu; $('#menu').addEventListener('pointerdown', e => { if (e.target.id === 'menu') closeMenu() });
@@ -798,6 +799,7 @@ function resize() {
 function camFollow(dt) { const tx = player.x * 16 - viewW / 2, ty = (player.y - .5) * 16 - viewH / 2, k = 1 - Math.exp(-dt * 14); camX += (tx - camX) * k; camY += (ty - camY) * k }
 function snapCam() { camX = player.x * 16 - viewW / 2; camY = (player.y - .5) * 16 - viewH / 2 }
 function dayLight() { // [darkness 0..1, sunset warmth 0..1]
+  if (GM === 'rounds' && R && R.range) return [.12, 0];
   if (GM === 'rounds') return [R && R.power ? .7 - .14 * clamp((GT - R.powerT) / 3, 0, 1) : .7, 0];
   const m = state ? state.time : 1080; if (m < DAY_START) return [.78, 0]; if (m < 7 * 60) return [.3 * (7 * 60 - m) / 60, 0]; if (m < 17 * 60) return [0, 0];
   if (m < 19 * 60) return [(m - 17 * 60) / 120 * .22, (m - 17 * 60) / 120];
@@ -911,6 +913,7 @@ function showTitle() {
   mode = 'title'; $('#title').classList.add('on'); $('#hud').classList.remove('on');
   const tb = $('#tbtns'); tb.innerHTML = ''; const mk = (t, fn, alt) => { const b = document.createElement('button'); b.className = 'btn big' + (alt ? ' alt' : ''); b.textContent = t; b.onclick = () => { ensureAudio(); sfx.tap(); fn(b) }; tb.appendChild(b) };
   if (hasSave()) mk('Continue', () => { if (load()) startPlay(false); else newGame() });
+  mk('Shooting Range', () => rangeFromTitle(), true);
   mk(`Town Rounds${+(localStorage.getItem(BEST_KEY) || 0) ? ' · best ' + localStorage.getItem(BEST_KEY) : ''}`, () => roundsFromTitle(), true);
   mk('New Camp', b => { if (hasSave() && !b.dataset.c) { b.dataset.c = 1; b.textContent = 'Tap again to erase your camp'; return } newGame() }, hasSave());
 }

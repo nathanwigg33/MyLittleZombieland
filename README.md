@@ -25,6 +25,9 @@ Pick **Town Rounds** on the title screen for an endless, round-based mode in the
 
 Controls: drag on the left side of the screen to walk. The big button swings your bat or uses what you're holding (hold it to keep swinging), and opens gates and fixes fences when a ! shows. The small button switches items. 🔨 opens the Build menu. On a keyboard: WASD, Space, 1–8, Q to switch, B to build, I for the bag.
 
+## Shooting Range (third mode)
+Pick **Shooting Range** on the title screen to try every weapon. All 21 weapons hang on a gun rack along the back wall and are free to take; the Upgrade Anvil is free too and cycles a gun through level 2, level 3 and back. Spare ammo never runs out. Fifteen practice zombies stand in lanes at different distances and pop back up 1.5 seconds after you drop them. The big red button sends a wave of 10 real zombies that chase you (each wave is tougher than the last), and nothing can hurt you here.
+
 ## Files
 - `public/index.html` — the page
 - `public/css/style.css` — shared look (from Promise Land); `public/css/zombie.css` — Zombieland additions

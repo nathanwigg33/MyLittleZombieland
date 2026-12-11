@@ -349,7 +349,7 @@ function makeZombies() {
     const fr2 = {}; for (const a in fr) fr2[a] = fr[a].map(c => tintCanvas(c, [1.15, .8, .75], [18, 0, 0])); ZFRR.push(fr2);
   }
 }
-const whiteC = new WeakMap();
+const whiteC = new WeakMap(), frostC = new WeakMap();   // frozen zombies turn icy blue
 const whiteOf = c => { let w = whiteC.get(c); if (!w) { w = tintCanvas(c, [0, 0, 0], [255, 255, 255]); whiteC.set(c, w) } return w };
 
 // --- path-finding: a distance map toward the player, where breaking a fence counts as a long way round ---
@@ -433,7 +433,7 @@ function updateRoamers(dt) {
 function zBlocked(x, y) { const r = .22; World.zm = 1; const b = [[x - r, y - .12], [x + r, y - .12], [x - r, y + .16], [x + r, y + .16]].some(([a, b]) => World.blocks(a, b)); World.zm = 0; return b }
 function zMove(z, mx, my, dt) {
   const l = Math.hypot(mx, my); if (l < .001) { z.moving = false; return } mx /= l; my /= l;
-  const nx = z.x + mx * z.sp * dt, ny = z.y + my * z.sp * dt;
+  const sp = z.sp * (z.slow > 0 ? .35 : 1), nx = z.x + mx * sp * dt, ny = z.y + my * sp * dt;
   let moved = false; if (!zBlocked(nx, z.y)) { z.x = nx; moved = true } if (!zBlocked(z.x, ny)) { z.y = ny; moved = true }
   z.moving = moved; z.at += dt;
   if (Math.abs(mx) > Math.abs(my) * 1.1) { z.dir = mx < 0 ? 'l' : 'r'; z.side = mx < 0 ? -1 : 1 } else z.dir = my < 0 ? 'n' : 's';
@@ -444,7 +444,7 @@ function updateZombies(dt) {
   for (const z of zombies) {
     if (z.dead) { z.fade = (z.fade || 1) - dt * 2; continue }
     if (z.spawn > 0) { z.spawn -= dt; continue }
-    z.flash = Math.max(0, z.flash - dt);
+    z.flash = Math.max(0, z.flash - dt); if (z.slow) z.slow = Math.max(0, z.slow - dt);
     // knockback
     if (z.kx || z.ky) { const nx = z.x + z.kx * dt * 8, ny = z.y + z.ky * dt * 8; if (!zBlocked(nx, z.y)) z.x = nx; if (!zBlocked(z.x, ny)) z.y = ny; z.kx *= Math.pow(.02, dt); z.ky *= Math.pow(.02, dt); if (Math.abs(z.kx) + Math.abs(z.ky) < .02) z.kx = z.ky = 0 }
     if (z.stun > 0) { z.stun -= dt; z.moving = false; continue }
@@ -521,7 +521,7 @@ function drawZombie(g, z) {
   const frames = fr[anim], c = frames[((i % frames.length) + frames.length) % frames.length];
   const m = ATMETA.char, a = m.anims[anim], dx = m.feetX - a.ox, dy = m.feetY - a.oy, X = Math.round(fx + ldx * ln + wob), Y = Math.round(fy + ldy * ln + sp);
   if (sp) { g.save(); g.beginPath(); g.rect(X - 20, Y - 40, 40, 40); g.clip() }
-  const img = z.flash > 0 ? whiteOf(c) : c;
+  const img = z.flash > 0 ? whiteOf(c) : z.slow > 0 ? (frostC.get(c) || (frostC.set(c, tintCanvas(c, [.6, .8, 1.3], [20, 40, 70])), frostC.get(c))) : c;
   if (flip) { g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(img, -dx, Y - dy); g.restore() } else g.drawImage(img, X - dx, Y - dy);
   if (sp) g.restore();
   // little glowing eyes at night

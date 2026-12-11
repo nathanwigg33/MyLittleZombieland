@@ -10,35 +10,42 @@ const BEST_KEY = 'mlz_best_round', LOOK_KEY = 'mlz_look';
 // ---------- weapons ----------
 // dmg per bullet, rate = seconds between shots, rel = reload seconds, rng = range in tiles
 const GUNS = {
-  pistol: { n: 'Pistol', mag: 8, res: 48, dmg: 2, rate: .28, rel: 1.1, rng: 7.5, snd: 'pistol', wall: 400, unlock: 1 },
-  shotgun: { n: 'Double-Barrel', mag: 2, res: 30, dmg: 4, pel: 3, rate: .45, rel: 1.7, rng: 4.5, snd: 'shotgun', wall: 500, unlock: 1 },
-  smg: { n: 'Tommy Gun', mag: 30, res: 180, dmg: 2, rate: .085, rel: 1.6, rng: 7, auto: 1, snd: 'smg', wall: 1000, unlock: 3 },
-  rifle: { n: 'Lever Rifle', mag: 8, res: 64, dmg: 7, pierce: 3, rate: .42, rel: 1.9, rng: 11, snd: 'rifle', wall: 1250, unlock: 5 },
-  lmg: { n: 'Big Bertha', mag: 75, res: 300, dmg: 3, rate: .1, rel: 2.6, rng: 8.5, auto: 1, snd: 'smg', wall: 2500, unlock: 8 },
-  zapper: { n: 'Zapper', mag: 4, res: 24, dmg: 16, chain: 5, rate: .55, rel: 2, rng: 8, snd: 'zap', wonder: 1 },
-  revolver: { n: 'Six-Shooter', mag: 6, res: 42, dmg: 5, rate: .42, rel: 1.6, rng: 9, snd: 'revolver', wall: 750, unlock: 1 },
-  pump: { n: 'Pump Shotgun', mag: 6, res: 42, dmg: 4, pel: 5, rate: .62, rel: 2.2, rng: 5, snd: 'shotgun', wall: 1500, unlock: 6 },
-  crossbow: { n: 'Crossbow', mag: 1, res: 30, dmg: 15, pierce: 6, rate: .3, rel: .95, rng: 12, snd: 'bow', bolt: 1 },
+  pistol: { n: 'Pistol', mag: 8, res: 48, dmg: 2, rate: .17, rel: 1.1, rng: 7.5, snd: 'pistol', wall: 400, unlock: 1 },
+  shotgun: { n: 'Double-Barrel', mag: 2, res: 30, dmg: 4, pel: 3, rate: .3, rel: 1.5, rng: 4.5, snd: 'shotgun', wall: 500, unlock: 1 },
+  smg: { n: 'Tommy Gun', mag: 30, res: 180, dmg: 2, rate: .065, rel: 1.6, rng: 7, auto: 1, snd: 'smg', wall: 1000, unlock: 3 },
+  rifle: { n: 'Lever Rifle', mag: 8, res: 64, dmg: 7, pierce: 3, rate: .27, rel: 1.7, rng: 11, snd: 'rifle', wall: 1250, unlock: 5 },
+  lmg: { n: 'Big Bertha', mag: 75, res: 300, dmg: 3, rate: .07, rel: 2.6, rng: 8.5, auto: 1, snd: 'smg' },
+  zapper: { n: 'Zapper', mag: 4, res: 24, dmg: 16, chain: 5, rate: .36, rel: 1.8, rng: 8, snd: 'zap', wonder: 1 },
+  revolver: { n: 'Six-Shooter', mag: 6, res: 42, dmg: 5, rate: .25, rel: 1.5, rng: 9, snd: 'revolver' },
+  pump: { n: 'Pump Shotgun', mag: 6, res: 42, dmg: 4, pel: 5, rate: .38, rel: 2, rng: 5, snd: 'shotgun' },
+  crossbow: { n: 'Crossbow', mag: 1, res: 30, dmg: 15, pierce: 6, rate: .2, rel: .7, rng: 12, snd: 'bow', bolt: 1 },
   flamer: { n: 'Torch Spitter', mag: 80, res: 240, dmg: 1.5, flame: 1, rate: .07, rel: 2.4, rng: 3.6, auto: 1, snd: 'flame' },
-  boomtube: { n: 'Boom Tube', mag: 1, res: 16, dmg: 26, boom: 1.9, rate: .4, rel: 1.8, rng: 10, snd: 'boom' },
+  boomtube: { n: 'Boom Tube', mag: 1, res: 16, dmg: 26, boom: 1.9, rate: .28, rel: 1.3, rng: 10, snd: 'boom' },
+  burst: { n: 'Burst Rifle', mag: 24, res: 144, dmg: 3, burst: 3, rate: .26, rel: 1.7, rng: 9, snd: 'pistol' },
+  sniper: { n: 'Long Tom', mag: 5, res: 30, dmg: 30, pierce: 10, rate: .55, rel: 2.2, rng: 16, snd: 'rifle' },
+  minigun: { n: 'Grinder', mag: 150, res: 450, dmg: 2, rate: .04, rel: 3, rng: 8, auto: 1, snd: 'smg' },
+  raygun: { n: 'Ray Blaster', mag: 20, res: 160, dmg: 12, boom: .9, ray: 1, rate: .22, rel: 1.8, rng: 11, snd: 'ray' },
+  frost: { n: 'Frost Blower', mag: 80, res: 240, dmg: .9, flame: 1, frost: 1, rate: .07, rel: 2.4, rng: 3.8, auto: 1, snd: 'flame' },
+  nailgun: { n: 'Nail Gun', mag: 40, res: 240, dmg: 2.5, pierce: 2, rate: .08, rel: 1.5, rng: 7, auto: 1, snd: 'nail' },
+  blunder: { n: 'Blunderbuss', mag: 1, res: 24, dmg: 3, pel: 9, rate: .2, rel: 1.1, rng: 4, snd: 'shotgun' },
 };
 // melee you can buy off a wall: replaces your bat
 const MELEE = { machete: { n: 'Machete', wall: 1500, unlock: 3 } };
 // the Upgrade Anvil: each gun can be upgraded twice
-const UPG = { pistol: 'Peacemaker', shotgun: 'Double Trouble', revolver: 'Hand Cannon', smg: 'Typewriter', rifle: 'Thunder Lever', pump: 'Boomstick', lmg: 'Bertha Deluxe', crossbow: 'Heartseeker', flamer: "Dragon's Breath", boomtube: 'Doom Tube', zapper: 'Mega Zapper' };
+const UPG = { burst: 'Triple Threat', sniper: 'Eagle Eye', minigun: 'Meat Grinder', raygun: 'Ray Blaster X', frost: 'Blizzard', nailgun: 'Nail Storm', blunder: 'Big Bang', pistol: 'Peacemaker', shotgun: 'Double Trouble', revolver: 'Hand Cannon', smg: 'Typewriter', rifle: 'Thunder Lever', pump: 'Boomstick', lmg: 'Bertha Deluxe', crossbow: 'Heartseeker', flamer: "Dragon's Breath", boomtube: 'Doom Tube', zapper: 'Mega Zapper' };
 const LVL = [null, { dm: 1, mm: 1 }, { dm: 2.2, mm: 1.5 }, { dm: 3.6, mm: 2 }], PAP_COST = [0, 5000, 8000];
 const gMag = s => Math.ceil(GUNS[s.id].mag * LVL[s.lv || 1].mm), gRes = s => Math.ceil(GUNS[s.id].res * LVL[s.lv || 1].mm);
 const gName = s => (s.lv || 1) === 1 ? GUNS[s.id].n : UPG[s.id] + ((s.lv || 1) === 3 ? ' ★' : '');
 // what the Mystery Box can give: better guns only show up in later rounds
 function boxPool() {
-  const p = ['shotgun', 'revolver', 'smg', 'smg', 'revolver', 'shotgun'];
-  if (R.round >= 4) p.push('rifle', 'pump', 'crossbow', 'lmg', 'rifle', 'pump');
-  if (R.round >= 7) p.push('flamer', 'boomtube', 'zapper', 'crossbow', 'lmg', 'flamer', 'boomtube');
+  const p = ['shotgun', 'revolver', 'smg', 'nailgun', 'blunder', 'burst', 'revolver', 'nailgun'];
+  if (R.round >= 4) p.push('rifle', 'pump', 'crossbow', 'lmg', 'sniper', 'burst', 'pump', 'raygun');
+  if (R.round >= 7) p.push('flamer', 'boomtube', 'zapper', 'minigun', 'raygun', 'frost', 'sniper', 'lmg');
   return p;
 }
 ITEMS.machete = { n: 'Machete', icon: 'ic_machete', tool: 'bat', d: 'Hits much harder and swings faster than the bat.' };
 for (const k in GUNS) ITEMS[k] = { n: GUNS[k].n, icon: 'ic_' + k, gun: k, d: '' };
-const BOX_POOL = ['shotgun', 'smg', 'rifle', 'lmg', 'zapper', 'revolver', 'pump', 'crossbow', 'crossbow', 'flamer', 'flamer', 'boomtube', 'boomtube', 'lmg'];
+const BOX_POOL = ['burst', 'sniper', 'minigun', 'raygun', 'frost', 'nailgun', 'blunder', 'shotgun', 'smg', 'rifle', 'lmg', 'zapper', 'revolver', 'pump', 'crossbow', 'crossbow', 'flamer', 'flamer', 'boomtube', 'boomtube', 'lmg'];
 const PERKS = {
   tough: { n: 'Tough Tonic', cost: 2500, col: ['#c8321e', '#ff8a6a'], d: 'Take twice as many hits.' },
   quick: { n: 'Quick Cola', cost: 3000, col: ['#2a8a3a', '#8af09a'], d: 'Reload twice as fast.' },
@@ -78,8 +85,8 @@ function genTown() {
   win(4, 9, 'inn', -1, 0); win(10, 4, 'inn', 0, -1); win(22, 4, 'inn', 0, -1);
   win(31, 4, 'yard', 0, -1); win(40, 4, 'yard', 0, -1); win(43, 14, 'yard', 1, 0);
   // wall guns (chalk drawings on the wall)
-  o[idx(27, 31)].buy = 'shotgun'; o[idx(16, 35)].buy = 'pistol'; o[idx(39, 35)].buy = 'smg'; o[idx(4, 15)].buy = 'rifle'; o[idx(43, 8)].buy = 'lmg';
-  o[idx(4, 27)].buy = 'revolver'; o[idx(29, 35)].buy = 'machete'; o[idx(36, 4)].buy = 'pump';
+  o[idx(27, 31)].buy = 'shotgun'; o[idx(16, 35)].buy = 'pistol'; o[idx(39, 35)].buy = 'smg'; o[idx(4, 15)].buy = 'rifle'; 
+  o[idx(29, 35)].buy = 'machete';
   o[idx(18, 4)] = { t: 'power' };
   // buildings (solid; owner tile is the bottom-left)
   const bld = (k, x0, yb) => { const s = AT[k][0], w = Math.ceil(s.width / 16), hs = Math.max(2, Math.round(s.height / 16 * .55)); for (let y = yb - hs + 1; y <= yb; y++) for (let x = x0; x < x0 + w; x++) put(x, y, (x === x0 && y === yb) ? { t: 'bld', k, w } : { t: 'part', ox: x0, oy: yb }) };
@@ -149,6 +156,13 @@ function makeRoundsArt() {
   mk('ic_crossbow', P => { P(INK, 2, 7, 13, 3); P(WDk, 3, 8, 11, 1); P(INK, 10, 2, 3, 12); P(WDl, 11, 3, 1, 10); P('#d8d0c0', 9, 3, 1, 10); P(INK, 3, 9, 3, 4); P(WDk, 4, 10, 1, 2); P('#c8ccd2', 13, 8, 3, 1) });
   mk('ic_flamer', P => { P(INK, 2, 5, 12, 5); P('#8a3a2a', 3, 6, 10, 3); P('#c85a3a', 3, 6, 10, 1); P(INK, 3, 9, 4, 5); P('#6a6e78', 4, 10, 2, 3); P('#ffb03a', 14, 6, 2, 3); P('#ffe86a', 15, 7, 1, 1); P(INK, 7, 2, 4, 4); P('#c8321e', 8, 3, 2, 2) });
   mk('ic_boomtube', P => { P(INK, 1, 5, 14, 6); P('#4a5a3a', 2, 6, 12, 4); P('#6a7a4a', 2, 6, 12, 1); P(INK, 5, 10, 3, 4); P('#3a3a44', 6, 10, 1, 3); P('#ffb03a', 13, 7, 1, 2); P(INK, 8, 3, 3, 3) });
+  mk('ic_burst', P => { P(INK, 0, 5, 16, 4); P(INK, 2, 8, 4, 5); P(INK, 8, 8, 3, 5); P(M, 5, 6, 11, 2); P(ML, 5, 6, 11, 1); P('#3a3e48', 1, 6, 4, 3); P(M, 9, 9, 1, 3); for (const x of [6, 9, 12]) P('#f2c94c', x, 7, 1, 1) });
+  mk('ic_sniper', P => { P(INK, 0, 6, 16, 3); P(INK, 0, 7, 5, 5); P(M, 6, 7, 10, 1); P(WDk, 1, 8, 5, 3); P(WDl, 1, 8, 5, 1); P(INK, 5, 3, 7, 3); P('#2a2e38', 6, 4, 5, 1); P('#8ad0ff', 11, 4, 1, 1); P(INK, 7, 9, 2, 3) });
+  mk('ic_minigun', P => { P(INK, 3, 3, 13, 9); P(M, 9, 4, 7, 1); P(M, 9, 6, 7, 1); P(M, 9, 8, 7, 1); P(ML, 9, 4, 7, 1); P('#3a3e48', 4, 4, 5, 7); P('#6a6e78', 4, 4, 5, 1); P(INK, 5, 11, 3, 3); P('#d8a83a', 1, 6, 3, 5) });
+  mk('ic_raygun', P => { P(INK, 2, 4, 11, 7); P('#c8321e', 3, 5, 6, 5); P('#ff8a6a', 3, 5, 6, 1); P('#c8ccd2', 9, 6, 3, 3); P(INK, 12, 5, 4, 5); P('#7cf07c', 13, 6, 2, 3); P(INK, 4, 10, 3, 5); P('#8a909c', 5, 10, 1, 4) });
+  mk('ic_frost', P => { P(INK, 2, 5, 12, 5); P('#3a7ac8', 3, 6, 10, 3); P('#8ad0ff', 3, 6, 10, 1); P(INK, 3, 9, 4, 5); P('#6a6e78', 4, 10, 2, 3); P('#c8f0ff', 14, 6, 2, 3); P('#ffffff', 15, 7, 1, 1); P(INK, 7, 2, 4, 4); P('#8ad0ff', 8, 3, 2, 2) });
+  mk('ic_nailgun', P => { P(INK, 2, 3, 12, 7); P('#f2c94c', 3, 4, 10, 5); P('#ffe08a', 3, 4, 10, 1); P(INK, 13, 5, 3, 3); P('#8a909c', 14, 6, 2, 1); P(INK, 5, 9, 5, 6); P('#3a3a44', 6, 9, 3, 5); P('#c8ccd2', 10, 10, 2, 1) });
+  mk('ic_blunder', P => { P(INK, 0, 6, 13, 4); P(INK, 11, 3, 5, 10); P('#c88a3a', 12, 4, 3, 8); P('#e8b86a', 12, 4, 1, 8); P('#b07848', 4, 7, 8, 2); P(WDk, 1, 7, 4, 3); P(INK, 1, 9, 4, 4); P(WDk, 2, 10, 2, 2) });
   mk('ic_machete', P => { for (let i = 0; i < 9; i++) { P(INK, 5 + i, 10 - i, 3, 3); P('#d8dce0', 6 + i, 10 - i, 1, 1); P('#9aa0a8', 6 + i, 11 - i, 1, 1) } P(INK, 1, 11, 6, 4); P('#3a3a44', 2, 12, 4, 2); P('#c8321e', 2, 12, 1, 2) });
   // power-up icons
   mk('pw_ammo', P => { P(INK, 3, 5, 10, 9); P('#5a7a3a', 4, 6, 8, 7); P('#8aaa5a', 4, 6, 8, 1); for (const x of [5, 8, 11]) { P('#d8a83a', x - 1, 2, 2, 4); P('#ffe08a', x - 1, 2, 1, 1) } });
@@ -287,10 +301,13 @@ function rUpdate(dt) {
   if (gun) {
     if (R.relT > 0) { R.relT -= dt; if (R.relT <= 0) { const k = Math.min(gMag(s) - s.mag, s.res); s.mag += k; s.res -= k; sfx.reload2(); hudSig = '' } }
     else if (s.mag <= 0 && s.res > 0) startReload(s, gun);
-    if (aHeld && !rTarget() && (gun.auto || !R.firedThisPress)) tryFire(s, gun);
+    if (!aHeld) R.noFire = false;
+    if (aHeld && !R.noFire && !rTarget()) tryFire(s, gun);   // every gun fires while held
   }
   // holding the button at a window puts boards back
-  R.boardT -= dt; if (aHeld && R.boardT <= 0) { const t = rTarget(); if (t && t.kind === 'win') { R.boardT = .55; rebuild(t) } }
+  R.boardT -= dt; if (aHeld && R.boardT <= 0) { const t = rTarget(); if (t && t.kind === 'win') { R.boardT = .55; R.noFire = true; rebuild(t) } }
+  // burst fire: the rest of the burst follows quickly
+  if (R.burst) { R.burst.t -= dt; if (R.burst.t <= 0) { const B = R.burst; if (B.s === selItem() && B.s.mag > 0 && R.relT <= 0) { B.s.mag--; shoot(B.s, B.gun); B.n--; B.t = .07 } else B.n = 0; if (B.n <= 0) R.burst = null } }
   // the Mystery Box
   const b = R.box; if (b.state) { b.t += dt;
     if (b.state === 'roll' && b.t > 2.6) { if (b.teddy) { b.state = 'teddy'; b.t = 0; sfx.teddy() } else { b.state = 'ready'; b.t = 0; sfx.boxDone() } }
@@ -356,7 +373,11 @@ function tryFire(s, gun) {
   if (R.fireT > 0 || R.relT > 0 || sleeping) return;
   R.firedThisPress = true;
   if (s.mag <= 0) { if (s.res <= 0) { sfx.empty(); R.fireT = .3; toast('Out of ammo! Buy more at a wall gun, or switch weapons.') } return }
-  s.mag--; R.fireT = gun.rate * (R.perks.fizz ? .66 : 1); R.flashT = .06; hudSig = '';
+  s.mag--; R.fireT = gun.rate * (R.perks.fizz ? .66 : 1); hudSig = '';
+  shoot(s, gun); if (gun.burst) R.burst = { n: gun.burst - 1, t: .07, s, gun };
+}
+function shoot(s, gun) {
+  R.flashT = .06;
   const dmgMul = (R.perks.fizz ? 1.5 : 1) * LVL[s.lv || 1].dm, tgt = pickTarget(gun.rng), up = (s.lv || 1) > 1;
   let ax, ay; if (tgt) { ax = tgt.x - player.x; ay = (tgt.y - .35) - (player.y - .35); if (Math.abs(ax) > Math.abs(ay)) { player.dir = ax < 0 ? 'l' : 'r'; player.side = ax < 0 ? -1 : 1 } else player.dir = ay < 0 ? 'n' : 's' } else [ax, ay] = faceVec();
   const l = Math.hypot(ax, ay) || 1; ax /= l; ay /= l;
@@ -371,16 +392,17 @@ function tryFire(s, gun) {
   }
   if (gun.flame) {   // the Torch Spitter: everything in a short cone gets toasted
     R.quietHit = true;
-    for (const z of zombies) { if (z.dead || z.spawn > 0) continue; const vx = z.x - ox, vy = z.y - .4 - oy, d = Math.hypot(vx, vy); if (d > gun.rng) continue; if ((vx * ax + vy * ay) / (d || 1) < .82 && d > .7) continue; if (losClear(ox, oy, z.x, z.y - .4)) hurtZombie(z, gun.dmg * dmgMul, false) }
+    for (const z of zombies) { if (z.dead || z.spawn > 0) continue; const vx = z.x - ox, vy = z.y - .4 - oy, d = Math.hypot(vx, vy); if (d > gun.rng) continue; if ((vx * ax + vy * ay) / (d || 1) < .82 && d > .7) continue; if (losClear(ox, oy, z.x, z.y - .4)) { hurtZombie(z, gun.dmg * dmgMul, false); if (gun.frost) z.slow = 2.5 } }
     R.quietHit = false;
-    for (let k = 0; k < 4; k++) { const t = rnd(.3, gun.rng), sp = rnd(-.35, .35); parts.push({ x: ox + (ax * Math.cos(sp) - ay * Math.sin(sp)) * t, y: oy + .4 + (ax * Math.sin(sp) + ay * Math.cos(sp)) * t, z: .4, vx: ax * 2, vy: ay * 2, vz: rnd(.5, 1.5), col: pick(['#ffb03a', '#ffe86a', '#ef5a3c', '#ff8a2a']), life: rnd(.15, .35), smoke: 1 }) }
+    for (let k = 0; k < 4; k++) { const t = rnd(.3, gun.rng), sp = rnd(-.35, .35); parts.push({ x: ox + (ax * Math.cos(sp) - ay * Math.sin(sp)) * t, y: oy + .4 + (ax * Math.sin(sp) + ay * Math.cos(sp)) * t, z: .4, vx: ax * 2, vy: ay * 2, vz: rnd(.5, 1.5), col: pick(gun.frost ? ['#c8f0ff', '#8ad0ff', '#ffffff', '#6ab0f0'] : ['#ffb03a', '#ffe86a', '#ef5a3c', '#ff8a2a']), life: rnd(.15, .35), smoke: 1 }) }
     return;
   }
   if (gun.boom) {   // the Boom Tube: a shell that bursts where it lands
     let end = gun.rng; for (let t = .2; t < gun.rng; t += .2) { if (!losClear(ox, oy, ox + ax * t, oy + ay * t)) { end = t; break } if (zombies.some(z => !z.dead && z.spawn <= 0 && Math.hypot(z.x - (ox + ax * t), z.y - .4 - (oy + ay * t)) < .45)) { end = t; break } }
     const ex = ox + ax * end, ey = oy + ay * end;
-    R.tracers.push({ x1: ox, y1: oy, x2: ex, y2: ey, t: 0, smoke: 1 });
+    R.tracers.push({ x1: ox, y1: oy, x2: ex, y2: ey, t: 0, smoke: !gun.ray, ray: gun.ray });
     for (const z of zombies) { if (z.dead || z.spawn > 0) continue; const d = Math.hypot(z.x - ex, z.y - .4 - ey); if (d < gun.boom) hurtZombie(z, gun.dmg * dmgMul * (1 - d / gun.boom * .5), false) }
+    if (gun.ray) { for (let k = 0; k < 10; k++) parts.push({ x: ex, y: ey + .4, z: .3, vx: rnd(-2, 2), vy: rnd(-1.5, 1.5), vz: rnd(.5, 2), col: pick(['#7cf07c', '#c8ffb0', '#3ac83a']), life: rnd(.2, .4), smoke: 1 }); return }
     shake(.35); for (let k = 0; k < 26; k++) parts.push({ x: ex + rnd(-.3, .3), y: ey + .4, z: .3, vx: rnd(-3, 3), vy: rnd(-2, 2), vz: rnd(1, 4), col: pick(['#ffb03a', '#ffe86a', '#ef5a3c', '#6a6a78', '#3a3a44']), life: rnd(.3, .7), smoke: 1 });
     sfx.kaboom(); return;
   }
@@ -429,6 +451,7 @@ function rAction() {
   R.firedThisPress = false;
   const t = rTarget(), s = selItem(), near = zombies.some(z => !z.dead && Math.hypot(z.x - player.x, z.y - player.y) < 1.6);
   if (t && !(near && s && s.id === 'bat')) {
+    if (t.kind !== 'info') R.noFire = true;   // this press was for buying or boarding, not shooting
     if (t.kind === 'door') { if (spend(t.cost)) { World.objs.forEach((o, i) => { if (o && o.t === 'door' && o.id === t.o.id) { World.objs[i] = null; chips(i % W + .5, ((i / W) | 0) + .5, '#a0703f', 10) } }); R.open[t.o.to] = 1; FF.dirty = 1; sfx.crash(); banner(ZONES[t.o.to]) } return }
     if (t.kind === 'wall') { if (spend(t.cost)) giveGun(t.o.buy); return }
     if (t.kind === 'perk') { if (spend(t.cost)) { R.perks[t.o.k] = 1; if (t.o.k === 'tough') { R.maxhp = 200; state.health = 200 } sfx.perk(); banner(PERKS[t.o.k].n); hudSig = '' } return }
@@ -487,20 +510,47 @@ function rDrawWorld(g, t) {
   for (const tr of R.tracers) {
     if (tr.t < 0) continue;
     if (tr.zap) { g.strokeStyle = 'rgba(160,230,255,.95)'; g.lineWidth = 1.5; g.beginPath(); const n = 6; g.moveTo(tr.x1 * 16, tr.y1 * 16); for (let k = 1; k <= n; k++) { const f = k / n; g.lineTo((tr.x1 + (tr.x2 - tr.x1) * f) * 16 + (k < n ? rnd(-3, 3) : 0), (tr.y1 + (tr.y2 - tr.y1) * f) * 16 + (k < n ? rnd(-3, 3) : 0)) } g.stroke() }
-    else { g.strokeStyle = tr.up && !tr.smoke ? 'rgba(220,140,255,.95)' : tr.bolt ? 'rgba(150,100,60,.95)' : tr.smoke ? 'rgba(200,200,210,.7)' : 'rgba(255,240,170,.9)'; g.lineWidth = tr.bolt || tr.smoke ? 2 : 1; g.beginPath(); g.moveTo(tr.x1 * 16, tr.y1 * 16); g.lineTo(tr.x2 * 16, tr.y2 * 16); g.stroke() }
+    else { g.strokeStyle = tr.ray ? 'rgba(124,240,124,.95)' : tr.up && !tr.smoke ? 'rgba(220,140,255,.95)' : tr.bolt ? 'rgba(150,100,60,.95)' : tr.smoke ? 'rgba(200,200,210,.7)' : 'rgba(255,240,170,.9)'; g.lineWidth = tr.bolt || tr.smoke ? 2 : 1; g.beginPath(); g.moveTo(tr.x1 * 16, tr.y1 * 16); g.lineTo(tr.x2 * 16, tr.y2 * 16); g.stroke() }
   }
 }
-// a little gun in the player's hands
+// small "held" versions of every gun, in the same colors and shape as its icon
+const HELD = {
+  pistol: [6, '#4a4e58', '#8a909c'], revolver: [7, '#6a6e78', '#c8ccd2', null, 'grip'], shotgun: [11, '#4a4e58', '#8a909c', '#7a4a2a'], pump: [11, '#3a3e48', '#6a6e78', '#7a4a2a', 'pump'],
+  smg: [9, '#4a4e58', '#8a909c', '#7a4a2a', 'drum'], rifle: [12, '#4a4e58', '#8a909c', '#7a4a2a'], sniper: [13, '#4a4e58', '#8a909c', '#7a4a2a', 'scope'], lmg: [11, '#5a5e68', '#8a909c', '#7a4a2a', 'box'],
+  minigun: [11, '#3a3e48', '#8a909c', null, 'multi'], burst: [10, '#4a4e58', '#8a909c', '#3a3e48', 'dots'], crossbow: [9, '#7a4a2a', '#b07848', null, 'bow'], flamer: [10, '#8a3a2a', '#c85a3a', null, 'tip:#ffb03a'],
+  frost: [10, '#3a7ac8', '#8ad0ff', null, 'tip:#ffffff'], boomtube: [10, '#4a5a3a', '#6a7a4a'], raygun: [7, '#c8321e', '#ff8a6a', null, 'tip:#7cf07c'], zapper: [8, '#3a6a9a', '#6ac8f0', null, 'tip:#ffe86a'],
+  nailgun: [8, '#f2c94c', '#ffe08a'], blunder: [10, '#b07848', '#e8b86a', null, 'flare'],
+};
+const heldC = {};
+function heldSprite(id, up) {
+  const key = id + (up ? '_up' : ''); if (heldC[key]) return heldC[key];
+  const [L, body, lite, stock, ex] = HELD[id] || HELD.pistol, c = mkc(L + 2, 7), g = c.getContext('2d'), P = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h) };
+  const gx = stock ? 3 : 1;
+  P(INK, 0, 1, L + 1, 4); P(lite, 1, 2, L - 1, 1); P(body, 1, 3, L - 1, 1);
+  if (stock) { P(INK, 0, 1, 4, 5); P(stock, 1, 2, 2, 3) }
+  P(INK, gx, 4, 3, 3); P(stock || body, gx + 1, 4, 1, 2);
+  if (ex === 'drum' || ex === 'box') { P(INK, 5, 4, 3, 3); P(ex === 'box' ? '#d8a83a' : body, 6, 4, 1, 2) }
+  if (ex === 'pump') { P('#b07848', 6, 3, 3, 1) }
+  if (ex === 'scope') { P(INK, 5, 0, 5, 2); P('#2a2e38', 6, 0, 3, 1) }
+  if (ex === 'multi') { P(INK, 5, 2, L - 4, 1); P(lite, 5, 1, L - 4, 1); P(INK, 5, 0, L - 4, 1) }
+  if (ex === 'dots') for (const x of [5, 7, 9]) P('#f2c94c', x, 3, 1, 1);
+  if (ex === 'grip') { P('#7a4a2a', gx + 1, 4, 1, 2) }
+  if (ex === 'bow') { P(INK, L - 2, 0, 2, 7); P('#b07848', L - 2, 0, 1, 7); P('#d8d0c0', L - 3, 1, 1, 5) }
+  if (ex === 'flare') { P(INK, L - 1, 0, 3, 7); P('#c88a3a', L, 1, 1, 5) }
+  if (ex && ex.startsWith('tip:')) P(ex.slice(4), L, 2, 1, 2);
+  return heldC[key] = up ? tintCanvas(c, [.85, .6, 1.25], [30, 0, 40]) : c;
+}
+// the gun in the player's hands: pointing the way they face
 function rDrawGun(g, before) {
   const s = selItem(), gun = s && GUNS[s.id]; if (!gun || player.act) return;
   const p = player, back = p.dir === 'n'; if (back !== before) return;
-  const fx = Math.round(p.x * 16), fy = Math.round(p.y * 16), long = ['shotgun', 'rifle', 'lmg', 'pump', 'crossbow', 'boomtube', 'flamer'].includes(s.id) ? 4 : ['smg', 'revolver'].includes(s.id) ? 2 : 0;
-  const col = s.id === 'zapper' ? '#3a6a9a' : s.id === 'crossbow' ? '#7a4a2a' : s.id === 'flamer' ? '#8a3a2a' : s.id === 'boomtube' ? '#4a5a3a' : '#4a4e58', lite = s.id === 'zapper' ? '#8af0ff' : s.id === 'flamer' ? '#ffb03a' : '#8a909c';
-  g.fillStyle = INK;
-  if (p.dir === 'r' || p.dir === 'l') { const sx = p.dir === 'r' ? 1 : -1, x0 = fx + sx * 2, y0 = fy - 9; const w = 7 + long; g.fillRect(sx > 0 ? x0 : x0 - w, y0 - 1, w, 4); g.fillStyle = col; g.fillRect(sx > 0 ? x0 + 1 : x0 - w + 1, y0, w - 2, 2); g.fillStyle = lite; g.fillRect(sx > 0 ? x0 + 1 : x0 - w + 1, y0, w - 2, 1);
-    if (R.flashT > 0) { g.fillStyle = '#ffe86a'; g.fillRect(sx > 0 ? x0 + w : x0 - w - 3, y0 - 1, 3, 3); g.fillStyle = '#fff'; g.fillRect(sx > 0 ? x0 + w : x0 - w - 2, y0, 1, 1) } }
-  else { const y0 = back ? fy - 14 : fy - 9, h = 5 + long; g.fillRect(fx + 2, y0, 4, back ? h - 2 : h); g.fillStyle = col; g.fillRect(fx + 3, y0 + 1, 2, (back ? h - 2 : h) - 2);
-    if (R.flashT > 0 && !back) { g.fillStyle = '#ffe86a'; g.fillRect(fx + 2, y0 + h, 4, 3) } }
+  const fx = Math.round(p.x * 16), fy = Math.round(p.y * 16), spr = heldSprite(s.id, (s.lv || 1) > 1), L = spr.width, sk = LOOK.skins[state.look.skin || 0][1] || [232, 172, 125], skin = `rgb(${sk[0]},${sk[1]},${sk[2]})`;
+  const flash = (x, y) => { if (R.flashT <= 0) return; g.fillStyle = s.id === 'zapper' ? '#8af0ff' : s.id === 'raygun' ? '#7cf07c' : '#ffe86a'; g.fillRect(x - 1, y - 1, 3, 3); g.fillStyle = '#fff'; g.fillRect(x, y, 1, 1) };
+  if (p.dir === 'r') { g.drawImage(spr, fx + 1, fy - 10); flash(fx + L + 2, fy - 7) }
+  else if (p.dir === 'l') { g.save(); g.translate(fx - 1, 0); g.scale(-1, 1); g.drawImage(spr, 0, fy - 10); g.restore(); flash(fx - L - 2, fy - 7) }
+  else if (p.dir === 's') { // pointing at the camera: you see the front of the gun
+    const [, body, lite] = HELD[s.id] || HELD.pistol; g.fillStyle = INK; g.fillRect(fx + 1, fy - 8, 6, 5); g.fillStyle = (s.lv || 1) > 1 ? '#a070d0' : body; g.fillRect(fx + 2, fy - 7, 4, 3); g.fillStyle = (s.lv || 1) > 1 ? '#d8a8ff' : lite; g.fillRect(fx + 2, fy - 7, 4, 1); g.fillStyle = INK; g.fillRect(fx + 3, fy - 6, 2, 1); flash(fx + 4, fy - 2) }
+  else { g.save(); g.translate(fx + 2, fy - 6); g.rotate(-Math.PI / 2); g.drawImage(spr, 0, 0); g.restore(); flash(fx + 5, fy - 7 - L) }
 }
 // street lamps: each one flickers on a moment after the power, spreading out from the switch
 function lampOn(x, y) {
@@ -590,6 +640,8 @@ Object.assign(sfx, {
   bow: () => { tone(600, .06, 'triangle', .04, 0, 200); noise(.08, .06, 2500) },
   flame: () => noise(.09, .05, 300),
   boom: () => { noise(.06, .1, 1200); tone(220, .1, 'square', .03, 0, 120) },
+  ray: () => { tone(1800, .14, 'square', .03, 0, 400); tone(900, .12, 'sine', .03, .02, 1600) },
+  nail: () => { noise(.03, .08, 2500); tone(700, .03, 'square', .02, 0, 300) },
   kaboom: () => { noise(.5, .3, 120); tone(60, .5, 'sawtooth', .08, 0, 30) },
   clang: () => { tone(1800, .15, 'triangle', .04, 0, 1700); tone(900, .25, 'square', .02, 0, 880); noise(.05, .08, 3000) },
   roundEnd: () => { [147, 175, 220, 294].forEach((f, i) => tone(f, .6, 'triangle', .045, i * .3)) },

@@ -225,13 +225,13 @@ function drawTownWall(g, o, x, y, t) {
 function startRounds(lk) {
   if (!$('#btnR').dataset.w) { $('#btnR').dataset.w = 1; $('#btnR').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); manualReload() }) }
   GM = 'rounds'; document.body.classList.add('rounds');
-  R = { round: 0, phase: 'break', t: 30, pap: { state: null, t: 0, item: null }, toSpawn: 0, spawned: 0, killed: 0, points: 500, earned: 0, kills: 0, power: false, perks: {}, open: { square: 1 },
+  R = { round: 0, phase: 'break', t: 10, pap: { state: null, t: 0, item: null }, toSpawn: 0, spawned: 0, killed: 0, points: 500, earned: 0, kills: 0, power: false, perks: {}, open: { square: 1 },
     box: { state: null, t: 0, uses: 0 }, boxGone: false, insta: 0, dbl: 0, drops: 0, pws: [], tracers: [], fireT: 0, relT: 0, flashT: 0, boardT: 0, regenT: 0, maxhp: 100, best: +(localStorage.getItem(BEST_KEY) || 0), pops: [] };
   state = G.state = { look: lk, inv: new Array(INV_SIZE).fill(null), sel: 1, health: 100, food: 100, time: 23 * 60, day: 1, opts: { sound: true }, stats: { kills: 0 }, horde: null };
   state.inv[0] = { id: 'bat', n: 1 }; state.inv[1] = { id: 'pistol', n: 1, mag: 8, res: 48 };
   genTown(); player = mkPlayer(15.5, 24.5); player.dir = 's'; look = buildCharacter(lk); drops = []; zombies = []; parts = []; FF.dirty = 1;
   $('#btnMenu').textContent = '⏸'; mode = 'play'; paused = false; $('#title').classList.remove('on'); $('#hud').classList.add('on'); snapCam(); hudSig = '';
-  banner('Hollow Creek'); setTimeout(() => toast('You have 30 seconds to look around before round 1.'), 1300); setTimeout(() => toast('Zombies break in through the windows. Hold the button by a window to board it up (+10).'), 5500);
+  banner('Hollow Creek'); setTimeout(() => toast('You have 10 seconds before round 1.'), 1000); setTimeout(() => toast('Zombies break in through the windows. Hold the button by a window to board it up (+10).'), 4500);
   renderHotbar(); rHUD(true);
 }
 function endRounds() {

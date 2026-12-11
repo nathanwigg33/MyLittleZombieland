@@ -433,7 +433,7 @@ function updateRoamers(dt) {
 function zBlocked(x, y) { const r = .22; World.zm = 1; const b = [[x - r, y - .12], [x + r, y - .12], [x - r, y + .16], [x + r, y + .16]].some(([a, b]) => World.blocks(a, b)); World.zm = 0; return b }
 function zMove(z, mx, my, dt) {
   const l = Math.hypot(mx, my); if (l < .001) { z.moving = false; return } mx /= l; my /= l;
-  const sp = z.sp * (z.slow > 0 ? .35 : 1) * (GM === 'rounds' && R ? 1 + Math.min(.3, R.round * .02) : 1), nx = z.x + mx * sp * dt, ny = z.y + my * sp * dt;
+  const sp = z.sp * bayMoveMul(z.x, z.y, true) * (z.slow > 0 ? .35 : 1) * (GM === 'rounds' && R ? 1 + Math.min(.3, R.round * .02) : 1), nx = z.x + mx * sp * dt, ny = z.y + my * sp * dt;
   let moved = false; if (!zBlocked(nx, z.y)) { z.x = nx; moved = true } if (!zBlocked(z.x, ny)) { z.y = ny; moved = true }
   z.moving = moved; z.at += dt;
   if (Math.abs(mx) > Math.abs(my) * 1.1) { z.dir = mx < 0 ? 'l' : 'r'; z.side = mx < 0 ? -1 : 1 } else z.dir = my < 0 ? 'n' : 's';
@@ -774,8 +774,9 @@ function update(dt) {
 }
 function pBlocked(x, y) { const r = .28; return [[x - r, y - .15], [x + r, y - .15], [x - r, y + .2], [x + r, y + .2]].some(([a, b]) => World.blocks(a, b)) }
 function movePlayer(mx, my, dt, k) {
+  if (GM === 'rounds' && R && R.riding) return;   // riding the raft
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l }
-  const slow = state.food <= 0 ? .75 : 1, sp = 4 * k * slow * (World.ground[idx(Math.floor(player.x), Math.floor(player.y))] === DIRT ? 1.05 : 1);
+  const slow = (state.food <= 0 ? .75 : 1) * bayMoveMul(player.x, player.y, false), sp = 4 * k * slow * (World.ground[idx(Math.floor(player.x), Math.floor(player.y))] === DIRT ? 1.05 : 1);
   const r = .28, pts = (x, y) => [[x - r, y - .15], [x + r, y - .15], [x - r, y + .2], [x + r, y + .2]], key = ([x, y]) => Math.floor(x) + ',' + Math.floor(y);
   const stuck = new Set(pts(player.x, player.y).filter(([x, y]) => World.blocks(x, y)).map(key));
   const col = (x, y) => pts(x, y).some(p => World.blocks(p[0], p[1]) && !stuck.has(key(p)));
@@ -817,6 +818,7 @@ function render() {
   bx.translate(-cx, -cy); bx2.translate(-cx, -cy);
   const x0 = Math.floor(cx / 16) - 1, y0 = Math.floor(cy / 16) - 1, x1 = Math.ceil((cx + bw) / 16) + 1, y1 = Math.ceil((cy + bh) / 16) + 2;
   drawTerrain(bx, x0, y0, x1, y1, GT); drawSoil(bx, x0, y0, x1, y1);
+  if (GM === 'rounds' && R && R.map === 'bay') bayDrawGround(bx, x0, y0, x1, y1, GT);
   const showPlayer = player && mode === 'play';
   if (showPlayer && !player.act && !dlgOpen && GM !== 'rounds') {
     const s = selItem(), it = s && ITEMS[s.id], tool = it && it.tool;
@@ -863,6 +865,7 @@ function render() {
     lx.globalCompositeOperation = 'destination-out';
     const lamp = (wx, wy, r, a) => { const sx = wx * 16 - cx, sy = wy * 16 - cy; const gr = lx.createRadialGradient(sx, sy, 2, sx, sy, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = gr; lx.fillRect(sx - r, sy - r, r * 2, r * 2) };
     for (let y = Math.max(0, y0 - 5); y <= Math.min(H - 1, y1 + 5); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(W - 1, x1 + 5); x++) { const o = World.objs[idx(x, y)]; if (!o) continue; if (o.t === 'campfire') lamp(x + .5, y + .2, 46 + Math.sin(GT * 7) * 3, .92); else if (o.t === 'torch') lamp(x + .5, y - .6, (GM === 'rounds' ? 56 : 38) + Math.sin(GT * 6 + x) * 2, .88); else if (o.t === 'perk' && (R.power || o.k === 'second')) lamp(x + .5, y - .4, 26, .8); else if (o.t === 'box') lamp(x + .5, y - .5, 30, .7); else if (o.t === 'rwall' && o.buy) lamp(x + .5, y - .2, 26, .8); else if (o.t === 'pap' && R.power) lamp(x + .5, y - .4, 34, .85); else if (o.t === 'slamp' && lampOn(x, y)) lamp(x + .5, y - .9, 62, .92); else if (o.t === 'bld' && GM === 'rounds' && lampOn(x + 2, y)) lamp(x + o.w / 2, y - .3, 30 + o.w * 4, .45) }
+    if (GM === 'rounds' && R && R.map === 'bay') bayLights(lamp, lx, cx, cy);
     if (showPlayer) lamp(player.x, player.y - .5, GM === 'rounds' ? 44 : 30, GM === 'rounds' ? .7 : .5);
     ctx.drawImage(light, -ox, -oy, bw * SC, bh * SC);
     if (dark > .3) { ctx.globalCompositeOperation = 'lighter'; for (let k = 0; k < 10; k++) { const fx = (hash(k, 1) * W * 16 + Math.sin(GT * .4 + k) * 20 - cxf) * SC, fy = (hash(k, 2) * H * 16 + Math.cos(GT * .3 + k) * 14 - cyf) * SC; if (fx < 0 || fy < 0 || fx > cv.width || fy > cv.height) continue; ctx.fillStyle = `rgba(200,255,150,${.4 + .4 * Math.sin(GT * 3 + k * 2)})`; ctx.fillRect(Math.round(fx), Math.round(fy), SC, SC) } ctx.globalCompositeOperation = 'source-over' }

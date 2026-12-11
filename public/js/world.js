@@ -153,10 +153,11 @@ function drawTerrain(g, x0, y0, x1, y1, t) {
   }
   const foam = Math.floor(t * 1.5) % 2;
   for (let y = y0 - 1; y <= y1; y++) for (let x = x0 - 1; x <= x1; x++) {
-    const L = (a, b) => groundAt(a, b) !== WATER ? 1 : 0, Gr = (a, b) => groundAt(a, b) === GRASS ? 1 : 0;
+    const L = (a, b) => { const gg = groundAt(a, b); return gg !== WATER && gg < 3 ? 1 : 0 }, Gr = (a, b) => groundAt(a, b) === GRASS ? 1 : 0;
     const ml = L(x, y) | (L(x + 1, y) << 1) | (L(x, y + 1) << 2) | (L(x + 1, y + 1) << 3);
     const v = Math.floor(hash(x * 3, y * 5) * 4);
-    if (ml) g.drawImage(TB.land[ml][foam][v % TB.land[ml][foam].length], x * 16 + 8, y * 16 + 8);
+    const LT = World.sandy ? TB.sand : TB.land;
+    if (ml) g.drawImage(LT[ml][foam][v % TB.land[ml][foam].length], x * 16 + 8, y * 16 + 8);
     const mg = Gr(x, y) | (Gr(x + 1, y) << 1) | (Gr(x, y + 1) << 2) | (Gr(x + 1, y + 1) << 3);
     if (mg) g.drawImage(TB.grass[mg][hash(x * 7, y * 3) < .7 ? v % 2 : 2 + v % 2], x * 16 + 8, y * 16 + 8);
   }
@@ -220,6 +221,7 @@ function drawObject(g, o, x, y, t) {
     case 'junk': { const s = AT[o.k][0]; shadow(Math.min(9, s.width / 2)); spr(s, o.k === 'bush' ? 3 : 0); break }
     case 'perk': drawPerkMachine(g, o, x, y, t); break;
     case 'box': drawBox(g, x, y, t); break;
+    case 'lhouse': case 'wreck': case 'bell': case 'lever': case 'rope': case 'trap': case 'fuel': case 'boat': case 'bpart': bayDrawObj(g, o, x, y, t); break;
     case 'pap': drawPap(g, x, y, t); break;
     case 'wave': drawWaveButton(g, x, y, t); break;
     case 'slamp': drawStreetLamp(g, x, y, t); break;

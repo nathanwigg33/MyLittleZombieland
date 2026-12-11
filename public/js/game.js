@@ -453,9 +453,9 @@ function updateZombies(dt) {
     // wandering zombies notice you when you get close, and lose interest when you get away
     if (z.kind === 'roam') { if (z.st === 'wander' && dp < 9) { z.st = 'chase'; sfx.groan(.5) } else if (z.st === 'chase' && dp > 20) z.st = 'wander' }
     // biting: wind up, then lunge
-    if (z.wind > 0) { z.wind -= dt; z.moving = false; if (z.wind <= 0) { if (dp < (GM === 'rounds' ? .95 : 1.2) && player.inv <= 0 && state.health > 0) hurtPlayer(z); z.atk = .75 } continue }
+    if (z.wind > 0) { z.wind -= dt; z.moving = false; if (z.wind <= 0) { if (dp < 1.2 && (player.inv <= 0 || GM === 'rounds') && state.health > 0) hurtPlayer(z); z.atk = .75 } continue }
     z.atk = Math.max(0, z.atk - dt);
-    if (z.st === 'chase' && dp < .9 && z.atk <= 0) { z.wind = GM === 'rounds' ? (z.run ? .3 : .4) : z.run ? .2 : .27; if (Math.abs(dx) > Math.abs(dy)) { z.dir = dx < 0 ? 'l' : 'r'; z.side = dx < 0 ? -1 : 1 } else z.dir = dy < 0 ? 'n' : 's'; continue }
+    if (z.st === 'chase' && dp < .9 && z.atk <= 0) { z.wind = z.run ? .2 : .27; if (Math.abs(dx) > Math.abs(dy)) { z.dir = dx < 0 ? 'l' : 'r'; z.side = dx < 0 ? -1 : 1 } else z.dir = dy < 0 ? 'n' : 's'; continue }
     if (z.st === 'wander') {
       z.wt -= dt; if (z.wt <= 0 || Math.hypot(z.wx - z.x, z.wy - z.y) < .3) { z.wt = rnd(2, 5); if (Math.random() < .35) { z.wx = z.x; z.wy = z.y } else { z.wx = clamp(z.x + rnd(-4, 4), 3, W - 3); z.wy = clamp(z.y + rnd(-4, 4), 3, H - 3) } }
       const sp = z.sp; z.sp = sp * .55; if (!zMove(z, z.wx - z.x, z.wy - z.y, dt) && z.moving === false) z.wt = 0; z.sp = sp; continue;
@@ -772,7 +772,7 @@ function update(dt) {
 function pBlocked(x, y) { const r = .28; return [[x - r, y - .15], [x + r, y - .15], [x - r, y + .2], [x + r, y + .2]].some(([a, b]) => World.blocks(a, b)) }
 function movePlayer(mx, my, dt, k) {
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l }
-  const slow = (state.food <= 0 ? .75 : 1) * (GM === 'rounds' && R && R.boost > 0 ? 1.3 : 1), sp = 4 * k * slow * (World.ground[idx(Math.floor(player.x), Math.floor(player.y))] === DIRT ? 1.05 : 1);
+  const slow = state.food <= 0 ? .75 : 1, sp = 4 * k * slow * (World.ground[idx(Math.floor(player.x), Math.floor(player.y))] === DIRT ? 1.05 : 1);
   const r = .28, pts = (x, y) => [[x - r, y - .15], [x + r, y - .15], [x - r, y + .2], [x + r, y + .2]], key = ([x, y]) => Math.floor(x) + ',' + Math.floor(y);
   const stuck = new Set(pts(player.x, player.y).filter(([x, y]) => World.blocks(x, y)).map(key));
   const col = (x, y) => pts(x, y).some(p => World.blocks(p[0], p[1]) && !stuck.has(key(p)));

@@ -347,7 +347,7 @@ function rOnKill(z, melee) {
   if (R.drops < 4 && Math.random() < .03) { R.drops++; R.pws.push({ k: pick(['ammo', 'ammo', 'insta', 'double', 'double', 'nuke', 'carpenter']), x: z.x, y: z.y - .2, t: 0 }) }
 }
 function rHurtPlayer(z) {
-  state.health -= 34; R.regenT = 4; player.inv = 1; R.boost = .8;   // 3 bites to go down; a moment of safety and a burst of speed to get away sfx.hurt(); shake(.25); $('#hurt').classList.remove('on'); void $('#hurt').offsetWidth; $('#hurt').classList.add('on');
+  state.health -= z.dmg; R.regenT = 4; player.inv = .25;   // 2 bites to go down; every zombie around you can bite at the same time sfx.hurt(); shake(.25); $('#hurt').classList.remove('on'); void $('#hurt').offsetWidth; $('#hurt').classList.add('on');
   const d = Math.hypot(player.x - z.x, player.y - z.y) || 1; player.kx = (player.x - z.x) / d * .4; player.ky = (player.y - z.y) / d * .4; z.lunge = .3;
   if (state.health <= 0) {
     if (R.perks.second) { delete R.perks.second; state.health = R.maxhp * .6; player.inv = 2.5; banner('Second Wind!'); sfx.heal(); for (const q of zombies) if (!q.dead && Math.hypot(q.x - player.x, q.y - player.y) < 4) { const dd = Math.hypot(q.x - player.x, q.y - player.y) || 1; q.kx = (q.x - player.x) / dd * 1.5; q.ky = (q.y - player.y) / dd * 1.5; q.stun = 2 } hudSig = '' }

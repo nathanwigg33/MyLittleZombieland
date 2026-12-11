@@ -50,7 +50,7 @@ const ZONES = { square: 'Town Square', market: 'Market Street', inn: 'Old Inn', 
 
 // ---------- the town ----------
 Object.assign(OBJ, {
-  junk: { solid: 1 }, pap: { solid: 1 }, rwall: { solid: 1 }, win: { solid: 1, wall: 6 }, door: { solid: 1 }, bld: { solid: 1 }, perk: { solid: 1 }, box: { solid: 1 }, power: { solid: 1 }, stall: { solid: 1 }, well: { solid: 1 },
+  junk: { solid: 1 }, pap: { solid: 1 }, slamp: { solid: 1 }, rwall: { solid: 1 }, win: { solid: 1, wall: 6 }, door: { solid: 1 }, bld: { solid: 1 }, perk: { solid: 1 }, box: { solid: 1 }, power: { solid: 1 }, stall: { solid: 1 }, well: { solid: 1 },
 });
 function genTown() {
   const g = World.ground = new Uint8Array(W * H).fill(GRASS), o = World.objs = new Array(W * H).fill(null);
@@ -94,6 +94,9 @@ function genTown() {
   put(24, 21, { t: 'perk', k: 'second' }); put(41, 21, { t: 'perk', k: 'quick' }); put(25, 6, { t: 'perk', k: 'tough' }); put(30, 17, { t: 'perk', k: 'fizz' });
   R.boxSpots = [[12, 33], [30, 33], [41, 17]]; R.boxAt = 0; placeBox();
   put(39, 15, { t: 'pap' });
+  // street lamps along the roads: dark until the power comes on
+  for (const x of [8, 21, 31, 40]) for (const y of [26, 29, 11, 14]) if (!o[idx(x, y)]) put(x, y, { t: 'slamp' });
+  for (const y of [7, 23, 32]) for (const x of [14, 17, 33, 36]) if (!o[idx(x, y)]) put(x, y, { t: 'slamp' });
   for (const [x, y] of [[5, 20], [26, 20], [5, 34], [26, 34], [28, 20], [42, 20], [28, 34], [42, 34], [5, 5], [26, 5], [5, 18], [26, 18], [28, 5], [42, 5], [28, 18], [42, 18], [12, 26], [19, 29]]) if (!o[idx(x, y)]) put(x, y, { t: 'torch' });
   // a few bushes and bits of junk inside so it doesn't look empty
   for (let k = 0; k < 40; k++) { const x = ri(5, 42), y = ri(5, 34); if (!o[idx(x, y)] && g[idx(x, y)] === GRASS && x !== 27 && y !== 19) put(x, y, Math.random() < .6 ? { t: 'grass', v: ri(0, 7) } : { t: 'deco', v: ri(0, 7) }) }
@@ -294,6 +297,8 @@ function rUpdate(dt) {
     else if (b.state === 'ready' && b.t > 9) { b.state = null; toast('The box took the gun back.') }
     else if (b.state === 'teddy' && b.t > 2) { b.state = null; R.boxGone = true; addPoints(950); poof(R.boxSpots[R.boxAt][0] + .5, R.boxSpots[R.boxAt][1] + .5); World.place(...R.boxSpots[R.boxAt], null); FF.dirty = 1; toast('Bye bye! The Mystery Box flew to another part of town.');
       setTimeout(() => { if (!R) return; let k; do { k = ri(0, R.boxSpots.length - 1) } while (k === R.boxAt); R.boxAt = k; R.boxGone = false; b.uses = 0; placeBox() }, 4000) } }
+  // little clicks as the street lamps come on
+  if (R.power && R.powerT !== undefined && GT - R.powerT < 3 && Math.random() < dt * 6) tone(rnd(1500, 2500), .02, 'square', .015);
   // the Upgrade Anvil hammers away for a few seconds
   const P = R.pap; if (P.state === 'work') { P.t += dt; P.ck -= dt; if (P.ck <= 0) { P.ck = .45; sfx.clang(); for (let k = 0; k < 8; k++) parts.push({ x: 39.5, y: 15.4, z: 1, vx: rnd(-2, 2), vy: rnd(-1, 1), vz: rnd(1, 3), col: pick(['#ffe86a', '#ffb03a', '#d8a0ff']), life: rnd(.2, .5) }) } if (P.t > 3.5) { P.state = 'ready'; sfx.boxDone(); hudSig = '' } }
   // power-ups
@@ -431,7 +436,7 @@ function rAction() {
     if (t.kind === 'boxtake') { giveGun(R.box.gun, true); R.box.state = null; return }
     if (t.kind === 'pap') { const s = selItem(), lv = s.lv || 1; if (spend(PAP_COST[lv])) { R.pap = { state: 'work', t: 0, item: s, ck: 0 }; state.inv[state.sel] = null; state.sel = 0; R.relT = 0; sfx.clang(); renderHotbar(); hudSig = '' } return }
     if (t.kind === 'paptake') { const it = R.pap.item; it.lv = (it.lv || 1) + 1; it.mag = gMag(it); it.res = gRes(it); R.pap = { state: null, t: 0, item: null }; placeGun(it); sfx.perk(); banner(gName(it)); return }
-    if (t.kind === 'power') { R.power = true; sfx.power(); banner('The power is on!'); toast('The perk machines are working now.'); return }
+    if (t.kind === 'power') { R.power = true; R.powerT = GT; sfx.power(); banner('The power is on!'); toast('The perk machines are working now.'); return }
     if (t.kind === 'win') { R.boardT = 0; return }
     if (t.kind === 'info') { toast(t.label); return }
   }
@@ -496,6 +501,19 @@ function rDrawGun(g, before) {
     if (R.flashT > 0) { g.fillStyle = '#ffe86a'; g.fillRect(sx > 0 ? x0 + w : x0 - w - 3, y0 - 1, 3, 3); g.fillStyle = '#fff'; g.fillRect(sx > 0 ? x0 + w : x0 - w - 2, y0, 1, 1) } }
   else { const y0 = back ? fy - 14 : fy - 9, h = 5 + long; g.fillRect(fx + 2, y0, 4, back ? h - 2 : h); g.fillStyle = col; g.fillRect(fx + 3, y0 + 1, 2, (back ? h - 2 : h) - 2);
     if (R.flashT > 0 && !back) { g.fillStyle = '#ffe86a'; g.fillRect(fx + 2, y0 + h, 4, 3) } }
+}
+// street lamps: each one flickers on a moment after the power, spreading out from the switch
+function lampOn(x, y) {
+  if (!R || !R.power) return false; const at = R.powerT + .4 + Math.hypot(x - 18, y - 4) * .07, k = GT - at;
+  if (k < 0) return false; if (k < .45) return hash(x * 7 + Math.floor(GT * 14), y) > .45; return true;
+}
+function drawStreetLamp(g, x, y, t) {
+  const cx = x * 16 + 8, by = y * 16 + 16, on = lampOn(x, y), P = (c, a, b, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(cx + a, by + b, w, h) };
+  g.fillStyle = 'rgba(30,20,10,.25)'; g.beginPath(); g.ellipse(cx, by - 1, 4, 1.5, 0, 0, 7); g.fill();
+  P(INK, -2, -3, 4, 3); P(INK, -1, -24, 2, 22); P('#4a4e58', 0, -23, 1, 21);
+  P(INK, -4, -31, 8, 8); P(on ? '#ffe9a0' : '#2e3440', -3, -30, 6, 6); P(INK, -3, -27, 6, 1); P(INK, -1, -30, 1, 6);
+  P(INK, -5, -33, 10, 2); P(INK, -1, -35, 2, 2);
+  if (on) { const gr = g.createRadialGradient(cx, by - 27, 1, cx, by - 27, 12); gr.addColorStop(0, 'rgba(255,230,150,.55)'); gr.addColorStop(1, 'rgba(255,230,150,0)'); g.fillStyle = gr; g.fillRect(cx - 12, by - 39, 24, 24) }
 }
 // the Upgrade Anvil: a stone block with an anvil and glowing runes
 function drawPap(g, x, y, t) {

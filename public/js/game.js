@@ -796,7 +796,7 @@ function resize() {
 function camFollow(dt) { const tx = player.x * 16 - viewW / 2, ty = (player.y - .5) * 16 - viewH / 2, k = 1 - Math.exp(-dt * 14); camX += (tx - camX) * k; camY += (ty - camY) * k }
 function snapCam() { camX = player.x * 16 - viewW / 2; camY = (player.y - .5) * 16 - viewH / 2 }
 function dayLight() { // [darkness 0..1, sunset warmth 0..1]
-  if (GM === 'rounds') return [.7, 0];
+  if (GM === 'rounds') return [R && R.power ? .7 - .14 * clamp((GT - R.powerT) / 3, 0, 1) : .7, 0];
   const m = state ? state.time : 1080; if (m < DAY_START) return [.78, 0]; if (m < 7 * 60) return [.3 * (7 * 60 - m) / 60, 0]; if (m < 17 * 60) return [0, 0];
   if (m < 19 * 60) return [(m - 17 * 60) / 120 * .22, (m - 17 * 60) / 120];
   if (m < HORDE_AT) return [.22 + (m - 19 * 60) / 120 * .56, 1 - (m - 19 * 60) / 120];
@@ -858,7 +858,7 @@ function render() {
     lx.globalCompositeOperation = 'source-over'; lx.clearRect(0, 0, bw, bh); lx.fillStyle = `rgba(10,16,40,${dark})`; lx.fillRect(0, 0, bw, bh);
     lx.globalCompositeOperation = 'destination-out';
     const lamp = (wx, wy, r, a) => { const sx = wx * 16 - cx, sy = wy * 16 - cy; const gr = lx.createRadialGradient(sx, sy, 2, sx, sy, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = gr; lx.fillRect(sx - r, sy - r, r * 2, r * 2) };
-    for (let y = Math.max(0, y0 - 5); y <= Math.min(H - 1, y1 + 5); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(W - 1, x1 + 5); x++) { const o = World.objs[idx(x, y)]; if (!o) continue; if (o.t === 'campfire') lamp(x + .5, y + .2, 46 + Math.sin(GT * 7) * 3, .92); else if (o.t === 'torch') lamp(x + .5, y - .6, (GM === 'rounds' ? 56 : 38) + Math.sin(GT * 6 + x) * 2, .88); else if (o.t === 'perk' && (R.power || o.k === 'second')) lamp(x + .5, y - .4, 26, .8); else if (o.t === 'box') lamp(x + .5, y - .5, 30, .7); else if (o.t === 'rwall' && o.buy) lamp(x + .5, y - .2, 26, .8); else if (o.t === 'pap' && R.power) lamp(x + .5, y - .4, 34, .85) }
+    for (let y = Math.max(0, y0 - 5); y <= Math.min(H - 1, y1 + 5); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(W - 1, x1 + 5); x++) { const o = World.objs[idx(x, y)]; if (!o) continue; if (o.t === 'campfire') lamp(x + .5, y + .2, 46 + Math.sin(GT * 7) * 3, .92); else if (o.t === 'torch') lamp(x + .5, y - .6, (GM === 'rounds' ? 56 : 38) + Math.sin(GT * 6 + x) * 2, .88); else if (o.t === 'perk' && (R.power || o.k === 'second')) lamp(x + .5, y - .4, 26, .8); else if (o.t === 'box') lamp(x + .5, y - .5, 30, .7); else if (o.t === 'rwall' && o.buy) lamp(x + .5, y - .2, 26, .8); else if (o.t === 'pap' && R.power) lamp(x + .5, y - .4, 34, .85); else if (o.t === 'slamp' && lampOn(x, y)) lamp(x + .5, y - .9, 62, .92); else if (o.t === 'bld' && GM === 'rounds' && lampOn(x + 2, y)) lamp(x + o.w / 2, y - .3, 30 + o.w * 4, .45) }
     if (showPlayer) lamp(player.x, player.y - .5, GM === 'rounds' ? 44 : 30, GM === 'rounds' ? .7 : .5);
     ctx.drawImage(light, -ox, -oy, bw * SC, bh * SC);
     if (dark > .3) { ctx.globalCompositeOperation = 'lighter'; for (let k = 0; k < 10; k++) { const fx = (hash(k, 1) * W * 16 + Math.sin(GT * .4 + k) * 20 - cxf) * SC, fy = (hash(k, 2) * H * 16 + Math.cos(GT * .3 + k) * 14 - cyf) * SC; if (fx < 0 || fy < 0 || fx > cv.width || fy > cv.height) continue; ctx.fillStyle = `rgba(200,255,150,${.4 + .4 * Math.sin(GT * 3 + k * 2)})`; ctx.fillRect(Math.round(fx), Math.round(fy), SC, SC) } ctx.globalCompositeOperation = 'source-over' }

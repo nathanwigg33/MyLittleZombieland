@@ -221,6 +221,7 @@ function drawObject(g, o, x, y, t) {
     case 'perk': drawPerkMachine(g, o, x, y, t); break;
     case 'box': drawBox(g, x, y, t); break;
     case 'pap': drawPap(g, x, y, t); break;
+    case 'slamp': drawStreetLamp(g, x, y, t); break;
   }
   if (o.shake) o.shake = Math.max(0, o.shake - 1 / 60);
 }

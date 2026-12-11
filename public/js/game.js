@@ -64,8 +64,8 @@ G.state = null;
 function freshState(lk, seed) {
   const inv = new Array(INV_SIZE).fill(null);
   [['bat', 1], ['axe', 1], ['pick', 1], ['hoe', 1], ['seed_radish', 6], ['seed_carrot', 3]].forEach(([id, n], i) => inv[i] = { id, n });
-  const chest = new Array(CHEST_SIZE).fill(null); chest[0] = { id: 'bandage', n: 2 }; chest[1] = { id: 'wood', n: 4 };
-  return { v: 1, look: lk, seed, day: 1, time: DAY_START, health: 100, food: 80, inv, chest, sel: 0, px: World.TENT.x + .5, py: World.TENT.y + 1.7, opts: { sound: true },
+  const chest = new Array(CHEST_SIZE).fill(null); chest[0] = { id: 'bandage', n: 1 };
+  return { v: 1, look: lk, seed, day: 1, time: DAY_START, health: 100, food: 60, inv, chest, sel: 0, px: World.TENT.x + .5, py: World.TENT.y + 1.7, opts: { sound: true },
     horde: null, goal: 0, last: Date.now(), stats: { chopped: 0, rocks: 0, kills: 0, nights: 0, planted: 0, harvested: 0, eaten: 0, water: 0, walls: 0, built: 0, knockouts: 0 } };
 }
 const fmtTime = m => { m = m % 1440; let h = Math.floor(m / 60), mm = m % 60, am = h < 12; h = h % 12 || 12; return h + ':' + String(mm).padStart(2, '0') + (am ? ' am' : ' pm') };
@@ -257,7 +257,7 @@ async function tentAction() {
 async function goSleep() { if (sleeping) return; sleeping = true; sfx.sleep(); await fadeOut(); const kills = state.horde ? state.horde.killed : 0; nightEnd(); newDay(); await nightScreen(`Night ${state.day - 1} survived!`, `You fought off ${kills} zombie${kills === 1 ? '' : 's'}. Day ${state.day} begins.`); sleeping = false }
 function nightEnd() { if (state.horde && state.horde.done) state.stats.nights++ }
 function newDay() {
-  state.day++; state.time = DAY_START; minuteAcc = 0; state.horde = null; zombies = []; roamT = 30;
+  state.day++; state.time = DAY_START; minuteAcc = 0; state.horde = null; zombies = []; roamT = 15;
   state.health = Math.min(100, state.health + 40);
   player.x = World.TENT.x + .5; player.y = World.TENT.y + 1.7; player.dir = 's'; player.act = null;
   save();
@@ -266,7 +266,7 @@ function newDay() {
 function dawn() {
   for (const z of zombies) if (!z.dead) { z.dead = 1; z.fade = 1; poof(z.x, z.y) }
   if (state.horde && state.horde.done) state.stats.nights++;
-  state.day++; state.horde = null; roamT = 30; banner(`Day ${state.day}`); sfx.morning(); toast('The sun is up. The zombies shuffle back into the woods.'); save();
+  state.day++; state.horde = null; roamT = 15; banner(`Day ${state.day}`); sfx.morning(); toast('The sun is up. The zombies shuffle back into the woods.'); save();
 }
 async function knockedOut() {
   if (sleeping) return; sleeping = true; player.act = null; sfx.ko(); await fadeOut();
@@ -275,7 +275,7 @@ async function knockedOut() {
   state.inv.forEach((s, i) => { if (!s || ITEMS[s.id].tool) return; let k = Math.floor(s.n * .4); if (!k && Math.random() < .4) k = 1; if (!k) return; s.n -= k; lost[s.id] = (lost[s.id] || 0) + k; if (!s.n) state.inv[i] = null });
   drops = []; zombies = []; state.stats.knockouts++;
   if (state.horde && state.horde.done) state.stats.nights++;
-  state.day++; state.time = DAY_START; minuteAcc = 0; state.horde = null; roamT = 40; state.health = 60; state.food = Math.max(state.food, 30);
+  state.day++; state.time = DAY_START; minuteAcc = 0; state.horde = null; roamT = 20; state.health = 60; state.food = Math.max(state.food, 30);
   player.x = World.TENT.x + .5; player.y = World.TENT.y + 1.7; player.dir = 's'; player.inv = 0; save();
   const ids = Object.keys(lost);
   await nightScreen('You were knocked out…', ids.length ? 'You crawled back to your tent, but dropped some things on the way:' : 'You crawled back to your tent. Luckily you weren’t carrying much.', ids.map(id => ({ id, n: lost[id] })));
@@ -313,7 +313,7 @@ function tickTime(dt) {
 // ================= zombies =================
 // Zombies are the same little people, recolored: green skin, torn and faded clothes.
 const ZLOOKS = [];
-let ZFR = [];
+let ZFR = [], ZFRR = [];
 function makeZombies() {
   const zs = [[[150, 196, 122], [118, 162, 98], [88, 128, 76]], [[170, 190, 130], [136, 156, 104], [104, 122, 82]], [[136, 180, 140], [104, 146, 112], [78, 112, 88]]];
   const shirts = [[[150, 140, 116], [110, 100, 82]], [[150, 84, 84], [108, 58, 62]], [[90, 116, 140], [62, 80, 100]], [[118, 134, 88], [82, 96, 60]], [[140, 110, 150], [98, 74, 108]]];
@@ -342,6 +342,7 @@ function makeZombies() {
       });
     }
     ZFR.push(fr); ZLOOKS.push(lk); void rr;
+    const fr2 = {}; for (const a in fr) fr2[a] = fr[a].map(c => tintCanvas(c, [1.15, .8, .75], [18, 0, 0])); ZFRR.push(fr2);
   }
 }
 const whiteC = new WeakMap();
@@ -400,26 +401,29 @@ function spawnSpot(minDist) {
 }
 function spawnZombie(kind) {
   const p = spawnSpot(kind === 'horde' ? 9 : 12); if (!p) return null;
-  const night = kind === 'horde', v = ri(0, ZFR.length - 1);
-  const z = { x: p.x, y: p.y, v, kind, hp: night && state.day >= 4 ? 4 : 3, max: night && state.day >= 4 ? 4 : 3, sp: (night ? 1.05 : .75) * rnd(.9, 1.12), dir: 's', side: 1, at: rnd(0, 5), moving: false,
-    st: night ? 'chase' : 'wander', wt: 0, wx: p.x, wy: p.y, atk: 0, wind: 0, stun: 0, flash: 0, kx: 0, ky: 0, groan: rnd(3, 9), spawn: .8, dmg: night ? 10 : 8 };
+  const night = kind === 'horde', v = ri(0, ZFR.length - 1), d = state.day;
+  // runners: fast but fragile. They show up in hordes from night 2 and in the daytime from day 3
+  const run = night ? d >= 2 && Math.random() < Math.min(.15 + d * .04, .4) : d >= 3 && Math.random() < .15;
+  const hp = run ? 2 : 3 + (d >= 3 && night ? 1 : 0) + (d >= 6 ? 1 : 0);
+  const z = { x: p.x, y: p.y, v, kind, run, hp, max: hp, sp: (run ? (night ? 1.8 : 1.4) : night ? 1.15 : .85) * rnd(.9, 1.12), dir: 's', side: 1, at: rnd(0, 5), moving: false,
+    st: night ? 'chase' : 'wander', wt: 0, wx: p.x, wy: p.y, atk: 0, wind: 0, stun: 0, flash: 0, kx: 0, ky: 0, groan: rnd(3, 9), spawn: .8, dmg: run ? 8 : night ? 12 : 10 };
   zombies.push(z); return z;
 }
 function startHorde() {
-  const n = Math.min(1 + state.day, 14);
+  const n = Math.min(4 + state.day * 2, 30);   // night 1: 6, night 2: 8, night 5: 14 …
   state.horde = { n, spawned: 0, killed: 0, done: false, t: 0 };
   banner('The horde is coming!', true); sfx.horde();
 }
 function updateHorde(dt) {
   const h = state.horde; if (!h || h.done) return;
-  h.t -= dt; if (h.spawned < h.n && h.t <= 0) { if (spawnZombie('horde')) h.spawned++; h.t = rnd(1.2, 3.5) }
+  h.t -= dt; if (h.spawned < h.n && h.t <= 0) { if (spawnZombie('horde')) h.spawned++; h.t = rnd(.7, 2.2) }
   if (h.spawned >= h.n && !zombies.some(z => !z.dead && z.kind === 'horde')) { h.done = true; banner('Horde defeated!'); sfx.win(); setTimeout(() => toast('You can sleep in your tent now.'), 1800); save() }
 }
 function updateRoamers(dt) {
   if (isNight() || state.time >= HORDE_AT - 30) return;
-  roamT -= dt; if (roamT > 0) return; roamT = rnd(35, 60);
-  const max = Math.min(1 + Math.floor((state.day - 1) / 2), 4), have = zombies.filter(z => !z.dead && z.kind === 'roam').length;
-  if (have < max && Math.random() < .75) spawnZombie('roam');
+  roamT -= dt; if (roamT > 0) return; roamT = rnd(16, 28);
+  const max = Math.min(3 + Math.floor(state.day / 2), 8), have = zombies.filter(z => !z.dead && z.kind === 'roam').length;
+  if (have < max) { spawnZombie('roam'); if (have + 1 < max && Math.random() < .35) spawnZombie('roam') }   // sometimes two at once
 }
 function zBlocked(x, y) { const r = .22; return [[x - r, y - .12], [x + r, y - .12], [x - r, y + .16], [x + r, y + .16]].some(([a, b]) => World.blocks(a, b)) }
 function zMove(z, mx, my, dt) {
@@ -442,11 +446,11 @@ function updateZombies(dt) {
     z.groan -= dt; if (z.groan <= 0) { z.groan = rnd(5, 12); if (Math.hypot(z.x - player.x, z.y - player.y) < 9) sfx.groan(.35) }
     const dx = player.x - z.x, dy = player.y - z.y, dp = Math.hypot(dx, dy);
     // wandering zombies notice you when you get close, and lose interest when you get away
-    if (z.kind === 'roam') { if (z.st === 'wander' && dp < 4.5) { z.st = 'chase'; sfx.groan(.5) } else if (z.st === 'chase' && dp > 11) z.st = 'wander' }
+    if (z.kind === 'roam') { if (z.st === 'wander' && dp < 6) { z.st = 'chase'; sfx.groan(.5) } else if (z.st === 'chase' && dp > 13) z.st = 'wander' }
     // biting: wind up, then lunge
     if (z.wind > 0) { z.wind -= dt; z.moving = false; if (z.wind <= 0) { if (dp < 1.05 && player.inv <= 0 && state.health > 0) hurtPlayer(z); z.atk = 1.2 } continue }
     z.atk = Math.max(0, z.atk - dt);
-    if (z.st === 'chase' && dp < .78 && z.atk <= 0) { z.wind = .45; if (Math.abs(dx) > Math.abs(dy)) { z.dir = dx < 0 ? 'l' : 'r'; z.side = dx < 0 ? -1 : 1 } else z.dir = dy < 0 ? 'n' : 's'; continue }
+    if (z.st === 'chase' && dp < .78 && z.atk <= 0) { z.wind = z.run ? .28 : .36; if (Math.abs(dx) > Math.abs(dy)) { z.dir = dx < 0 ? 'l' : 'r'; z.side = dx < 0 ? -1 : 1 } else z.dir = dy < 0 ? 'n' : 's'; continue }
     if (z.st === 'wander') {
       z.wt -= dt; if (z.wt <= 0 || Math.hypot(z.wx - z.x, z.wy - z.y) < .3) { z.wt = rnd(2, 5); if (Math.random() < .35) { z.wx = z.x; z.wy = z.y } else { z.wx = clamp(z.x + rnd(-4, 4), 3, W - 3); z.wy = clamp(z.y + rnd(-4, 4), 3, H - 3) } }
       const sp = z.sp; z.sp = sp * .55; if (!zMove(z, z.wx - z.x, z.wy - z.y, dt) && z.moving === false) z.wt = 0; z.sp = sp; continue;
@@ -480,7 +484,7 @@ function hitWall(x, y, o) {
   else if (o.hp === Math.floor(OBJ[o.t].wall * .5) && (!hitWall.w2 || GT - hitWall.w2 > 10)) { hitWall.w2 = GT; toast('Your fence is cracking! Fix it with wood.') }
 }
 function hurtZombie(z, dmg) {
-  z.hp -= dmg; z.flash = .18; z.stun = .38; const d = Math.hypot(z.x - player.x, z.y - player.y) || 1; z.kx = (z.x - player.x) / d * .32; z.ky = (z.y - player.y) / d * .32;
+  z.hp -= dmg; z.flash = .18; z.stun = z.run ? .15 : .22; const d = Math.hypot(z.x - player.x, z.y - player.y) || 1; z.kx = (z.x - player.x) / d * .26; z.ky = (z.y - player.y) / d * .26;
   if (z.kind === 'roam') z.st = 'chase'; sfx.bonk(); chips(z.x, z.y - .4, '#8fd06a', 5); shake(.12);
   floats.push({ x: z.x, y: z.y - 1.4, t: 0, txt: '-' + dmg });
   if (z.hp <= 0) {
@@ -499,9 +503,9 @@ function drawZombie(g, z) {
   const fx = z.x * 16, fy = z.y * 16, alpha = z.dead ? clamp(z.fade, 0, 1) : z.spawn > 0 ? 1 - z.spawn / .8 : 1;
   g.globalAlpha = alpha;
   g.fillStyle = 'rgba(30,20,10,.25)'; g.beginPath(); g.ellipse(fx, fy, 5, 2, 0, 0, 7); g.fill();
-  const fr = ZFR[z.v]; let anim, i;
+  const fr = (z.run ? ZFRR : ZFR)[z.v]; let anim, i;
   const ln = z.lunge ? Math.sin(z.lunge / .3 * Math.PI) * 3 : 0, [ldx, ldy] = { s: [0, 1], n: [0, -1], l: [-1, 0], r: [1, 0] }[z.dir];
-  if (z.moving) { anim = z.dir === 'n' ? 'walk_n' : z.dir === 's' ? 'walk_s' : 'walk'; i = Math.floor(z.at * 7) }
+  if (z.moving) { anim = z.dir === 'n' ? 'walk_n' : z.dir === 's' ? 'walk_s' : 'walk'; i = Math.floor(z.at * (z.run ? 13 : 7)) }
   else { anim = z.dir === 'n' ? 'idle_n' : z.dir === 's' ? 'idle_s' : 'idle'; i = Math.floor(GT * 4 + z.v) }
   const flip = z.dir === 'l', wob = z.wind > 0 ? Math.round(Math.sin(GT * 40)) : 0, sp = z.spawn > 0 ? Math.round(z.spawn * 10) : 0;
   const frames = fr[anim], c = frames[((i % frames.length) + frames.length) % frames.length];
@@ -892,10 +896,10 @@ function newGame() {
   openCreator(lk => { const seed = ri(1, 1e9); genHome(seed); state = G.state = freshState(lk, seed); player = mkPlayer(state.px, state.py); look = buildCharacter(lk); drops = []; FF.dirty = 1; startPlay(true); save() });
 }
 function startPlay(fresh) {
-  mode = 'play'; paused = false; $('#title').classList.remove('on'); $('#hud').classList.add('on'); snapCam(); hudSig = ''; zombies = []; FF.dirty = 1; roamT = fresh ? 75 : 30;
+  mode = 'play'; paused = false; $('#title').classList.remove('on'); $('#hud').classList.add('on'); snapCam(); hudSig = ''; zombies = []; FF.dirty = 1; roamT = fresh ? 25 : 15;
   if (!fresh && state.horde && !state.horde.done) { state.horde.spawned = state.horde.killed; state.horde.t = 2 }
   updateHUD();
-  if (fresh) { banner(state.look.farm); setTimeout(() => say(`Welcome to ${state.look.farm}, ${state.look.name}. It’s been quiet since the world ended, but not too quiet: a few zombies wander these woods, and at 9 every night a horde comes looking for you. Your old fence has holes in it. Chop a tree for wood, then open your Bag → Build to make fences and patch the gaps. Dig soil with the hoe and plant your seeds so you’ll have food. When the horde comes, grab your bat and defend your camp!`), 900) }
+  if (fresh) { banner(state.look.farm); setTimeout(() => say(`Welcome to ${state.look.farm}, ${state.look.name}. The woods are crawling with zombies, and at 9 every night a horde comes looking for you, bigger each night. Your old fence has holes in it. Chop a tree for wood, then open your Bag → Build to make fences and patch the gaps. Dig soil with the hoe and plant your seeds so you’ll have food. When the horde comes, grab your bat and defend your camp!`), 900) }
   else { banner(`Day ${state.day}`); awayReport() }
 }
 let last = 0, hudT = 0;

@@ -68,9 +68,9 @@ function genHome(seed) {
   for (let y = C.y0 + 1; y < C.y1; y++) { ring.push([C.x0, y]); ring.push([C.x1, y]) }
   for (const [x, y] of ring) o[idx(x, y)] = { t: 'fence', hp: 12 };
   o[idx(World.GATE.x, World.GATE.y)] = { t: 'gate', hp: 16, open: false };
-  const holes = [[20, C.y0], [28, C.y0], [C.x0, 15], [C.x1, 20], [C.x0, 21], [29, C.y1]];
+  const holes = [[20, C.y0], [21, C.y0], [28, C.y0], [C.x0, 15], [C.x0, 16], [C.x1, 20], [C.x1, 13], [C.x0, 21], [29, C.y1], [21, C.y1]];
   for (const [x, y] of holes) o[idx(x, y)] = null;
-  for (const [x, y] of [[23, C.y0], [C.x1, 14], [19, C.y1]]) o[idx(x, y)].hp = 5;
+  for (const [x, y] of [[23, C.y0], [25, C.y0], [C.x1, 14], [C.x1, 17], [19, C.y1], [27, C.y1], [C.x0, 19]]) o[idx(x, y)].hp = 4;
   const nearFence = (x, y) => x >= C.x0 - 1 && x <= C.x1 + 1 && y >= C.y0 - 1 && y <= C.y1 + 1;
   // overgrowth outside the fence, a few weeds inside it
   for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) {

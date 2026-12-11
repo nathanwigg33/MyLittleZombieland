@@ -21,6 +21,8 @@ const GUNS = {
   crossbow: { n: 'Crossbow', mag: 1, res: 30, dmg: 15, pierce: 6, rate: .2, rel: .7, rng: 12, snd: 'bow', bolt: 1 },
   flamer: { n: 'Torch Spitter', mag: 80, res: 240, dmg: 1.5, flame: 1, rate: .07, rel: 2.4, rng: 3.6, auto: 1, snd: 'flame' },
   boomtube: { n: 'Boom Tube', mag: 1, res: 16, dmg: 26, boom: 1.9, rate: .28, rel: 1.3, rng: 10, snd: 'boom' },
+  ranger: { n: 'Ranger AR', mag: 30, res: 210, dmg: 3, rate: .085, rel: 1.6, rng: 9, auto: 1, snd: 'ar' },
+  warhawk: { n: 'Warhawk', mag: 25, res: 175, dmg: 5, pierce: 2, rate: .11, rel: 1.9, rng: 10, auto: 1, snd: 'ar2' },
   burst: { n: 'Burst Rifle', mag: 24, res: 144, dmg: 3, burst: 3, rate: .26, rel: 1.7, rng: 9, snd: 'pistol' },
   sniper: { n: 'Long Tom', mag: 5, res: 30, dmg: 30, pierce: 10, rate: .55, rel: 2.2, rng: 16, snd: 'rifle' },
   minigun: { n: 'Grinder', mag: 150, res: 450, dmg: 2, rate: .04, rel: 3, rng: 8, auto: 1, snd: 'smg' },
@@ -32,20 +34,20 @@ const GUNS = {
 // melee you can buy off a wall: replaces your bat
 const MELEE = { machete: { n: 'Machete', wall: 1500, unlock: 3 } };
 // the Upgrade Anvil: each gun can be upgraded twice
-const UPG = { burst: 'Triple Threat', sniper: 'Eagle Eye', minigun: 'Meat Grinder', raygun: 'Ray Blaster X', frost: 'Blizzard', nailgun: 'Nail Storm', blunder: 'Big Bang', pistol: 'Peacemaker', shotgun: 'Double Trouble', revolver: 'Hand Cannon', smg: 'Typewriter', rifle: 'Thunder Lever', pump: 'Boomstick', lmg: 'Bertha Deluxe', crossbow: 'Heartseeker', flamer: "Dragon's Breath", boomtube: 'Doom Tube', zapper: 'Mega Zapper' };
+const UPG = { ranger: 'Ranger Elite', warhawk: 'Thunderhawk', burst: 'Triple Threat', sniper: 'Eagle Eye', minigun: 'Meat Grinder', raygun: 'Ray Blaster X', frost: 'Blizzard', nailgun: 'Nail Storm', blunder: 'Big Bang', pistol: 'Peacemaker', shotgun: 'Double Trouble', revolver: 'Hand Cannon', smg: 'Typewriter', rifle: 'Thunder Lever', pump: 'Boomstick', lmg: 'Bertha Deluxe', crossbow: 'Heartseeker', flamer: "Dragon's Breath", boomtube: 'Doom Tube', zapper: 'Mega Zapper' };
 const LVL = [null, { dm: 1, mm: 1 }, { dm: 2.2, mm: 1.5 }, { dm: 3.6, mm: 2 }], PAP_COST = [0, 5000, 8000];
 const gMag = s => Math.ceil(GUNS[s.id].mag * LVL[s.lv || 1].mm), gRes = s => Math.ceil(GUNS[s.id].res * LVL[s.lv || 1].mm);
 const gName = s => (s.lv || 1) === 1 ? GUNS[s.id].n : UPG[s.id] + ((s.lv || 1) === 3 ? ' ★' : '');
 // what the Mystery Box can give: better guns only show up in later rounds
 function boxPool() {
   const p = ['shotgun', 'revolver', 'smg', 'nailgun', 'blunder', 'burst', 'revolver', 'nailgun'];
-  if (R.round >= 4) p.push('rifle', 'pump', 'crossbow', 'lmg', 'sniper', 'burst', 'pump', 'raygun');
-  if (R.round >= 7) p.push('flamer', 'boomtube', 'zapper', 'minigun', 'raygun', 'frost', 'sniper', 'lmg');
+  if (R.round >= 4) p.push('rifle', 'pump', 'crossbow', 'lmg', 'sniper', 'burst', 'pump', 'raygun', 'ranger', 'ranger');
+  if (R.round >= 7) p.push('warhawk', 'warhawk', 'flamer', 'boomtube', 'zapper', 'minigun', 'raygun', 'frost', 'sniper', 'lmg');
   return p;
 }
 ITEMS.machete = { n: 'Machete', icon: 'ic_machete', tool: 'bat', d: 'Hits much harder and swings faster than the bat.' };
 for (const k in GUNS) ITEMS[k] = { n: GUNS[k].n, icon: 'ic_' + k, gun: k, d: '' };
-const BOX_POOL = ['burst', 'sniper', 'minigun', 'raygun', 'frost', 'nailgun', 'blunder', 'shotgun', 'smg', 'rifle', 'lmg', 'zapper', 'revolver', 'pump', 'crossbow', 'crossbow', 'flamer', 'flamer', 'boomtube', 'boomtube', 'lmg'];
+const BOX_POOL = ['ranger', 'warhawk', 'burst', 'sniper', 'minigun', 'raygun', 'frost', 'nailgun', 'blunder', 'shotgun', 'smg', 'rifle', 'lmg', 'zapper', 'revolver', 'pump', 'crossbow', 'crossbow', 'flamer', 'flamer', 'boomtube', 'boomtube', 'lmg'];
 const PERKS = {
   tough: { n: 'Tough Tonic', cost: 2500, col: ['#c8321e', '#ff8a6a'], d: 'Take twice as many hits.' },
   quick: { n: 'Quick Cola', cost: 3000, col: ['#2a8a3a', '#8af09a'], d: 'Reload twice as fast.' },
@@ -162,6 +164,8 @@ function makeRoundsArt() {
   mk('ic_crossbow', P => { P(INK, 2, 7, 13, 3); P(WDk, 3, 8, 11, 1); P(INK, 10, 2, 3, 12); P(WDl, 11, 3, 1, 10); P('#d8d0c0', 9, 3, 1, 10); P(INK, 3, 9, 3, 4); P(WDk, 4, 10, 1, 2); P('#c8ccd2', 13, 8, 3, 1) });
   mk('ic_flamer', P => { P(INK, 2, 5, 12, 5); P('#8a3a2a', 3, 6, 10, 3); P('#c85a3a', 3, 6, 10, 1); P(INK, 3, 9, 4, 5); P('#6a6e78', 4, 10, 2, 3); P('#ffb03a', 14, 6, 2, 3); P('#ffe86a', 15, 7, 1, 1); P(INK, 7, 2, 4, 4); P('#c8321e', 8, 3, 2, 2) });
   mk('ic_boomtube', P => { P(INK, 1, 5, 14, 6); P('#4a5a3a', 2, 6, 12, 4); P('#6a7a4a', 2, 6, 12, 1); P(INK, 5, 10, 3, 4); P('#3a3a44', 6, 10, 1, 3); P('#ffb03a', 13, 7, 1, 2); P(INK, 8, 3, 3, 3) });
+  mk('ic_ranger', P => { P(INK, 0, 5, 16, 4); P(INK, 0, 6, 4, 5); P('#3a3e48', 1, 7, 2, 3); P('#5a6a4a', 4, 6, 9, 2); P('#8a9a6a', 4, 6, 9, 1); P(M, 13, 6, 3, 1); P(INK, 6, 8, 4, 6); P('#3a3e48', 7, 8, 2, 4); P('#3a3e48', 8, 12, 2, 1); P(INK, 11, 8, 2, 4); P(INK, 9, 3, 3, 2) });
+  mk('ic_warhawk', P => { P(INK, 0, 5, 16, 5); P(INK, 0, 6, 4, 6); P('#a8865a', 1, 7, 2, 4); P('#2e3238', 4, 6, 10, 3); P('#6a6e78', 4, 6, 10, 1); P(M, 14, 7, 2, 1); P(INK, 6, 9, 4, 6); P('#a8865a', 7, 9, 2, 4); P('#a8865a', 8, 13, 2, 1); P(INK, 11, 9, 2, 3); P(INK, 8, 3, 5, 3); P('#2e3238', 9, 4, 3, 1); P('#ef5a3c', 12, 4, 1, 1) });
   mk('ic_burst', P => { P(INK, 0, 5, 16, 4); P(INK, 2, 8, 4, 5); P(INK, 8, 8, 3, 5); P(M, 5, 6, 11, 2); P(ML, 5, 6, 11, 1); P('#3a3e48', 1, 6, 4, 3); P(M, 9, 9, 1, 3); for (const x of [6, 9, 12]) P('#f2c94c', x, 7, 1, 1) });
   mk('ic_sniper', P => { P(INK, 0, 6, 16, 3); P(INK, 0, 7, 5, 5); P(M, 6, 7, 10, 1); P(WDk, 1, 8, 5, 3); P(WDl, 1, 8, 5, 1); P(INK, 5, 3, 7, 3); P('#2a2e38', 6, 4, 5, 1); P('#8ad0ff', 11, 4, 1, 1); P(INK, 7, 9, 2, 3) });
   mk('ic_minigun', P => { P(INK, 3, 3, 13, 9); P(M, 9, 4, 7, 1); P(M, 9, 6, 7, 1); P(M, 9, 8, 7, 1); P(ML, 9, 4, 7, 1); P('#3a3e48', 4, 4, 5, 7); P('#6a6e78', 4, 4, 5, 1); P(INK, 5, 11, 3, 3); P('#d8a83a', 1, 6, 3, 5) });
@@ -544,7 +548,7 @@ function rDrawWorld(g, t) {
 const HELD = {
   pistol: [6, '#4a4e58', '#8a909c'], revolver: [7, '#6a6e78', '#c8ccd2', null, 'grip'], shotgun: [11, '#4a4e58', '#8a909c', '#7a4a2a'], pump: [11, '#3a3e48', '#6a6e78', '#7a4a2a', 'pump'],
   smg: [9, '#4a4e58', '#8a909c', '#7a4a2a', 'drum'], rifle: [12, '#4a4e58', '#8a909c', '#7a4a2a'], sniper: [13, '#4a4e58', '#8a909c', '#7a4a2a', 'scope'], lmg: [11, '#5a5e68', '#8a909c', '#7a4a2a', 'box'],
-  minigun: [11, '#3a3e48', '#8a909c', null, 'multi'], burst: [10, '#4a4e58', '#8a909c', '#3a3e48', 'dots'], crossbow: [9, '#7a4a2a', '#b07848', null, 'bow'], flamer: [10, '#8a3a2a', '#c85a3a', null, 'tip:#ffb03a'],
+  minigun: [11, '#3a3e48', '#8a909c', null, 'multi'], burst: [10, '#4a4e58', '#8a909c', '#3a3e48', 'dots'], ranger: [11, '#5a6a4a', '#8a9a6a', '#3a3e48', 'curve'], warhawk: [12, '#2e3238', '#6a6e78', '#a8865a', 'curve2'], crossbow: [9, '#7a4a2a', '#b07848', null, 'bow'], flamer: [10, '#8a3a2a', '#c85a3a', null, 'tip:#ffb03a'],
   frost: [10, '#3a7ac8', '#8ad0ff', null, 'tip:#ffffff'], boomtube: [10, '#4a5a3a', '#6a7a4a'], raygun: [7, '#c8321e', '#ff8a6a', null, 'tip:#7cf07c'], zapper: [8, '#3a6a9a', '#6ac8f0', null, 'tip:#ffe86a'],
   nailgun: [8, '#f2c94c', '#ffe08a'], blunder: [10, '#b07848', '#e8b86a', null, 'flare'],
 };
@@ -558,6 +562,7 @@ function heldSprite(id, up) {
   P(INK, gx, 4, 3, 3); P(stock || body, gx + 1, 4, 1, 2);
   if (ex === 'drum' || ex === 'box') { P(INK, 5, 4, 3, 3); P(ex === 'box' ? '#d8a83a' : body, 6, 4, 1, 2) }
   if (ex === 'pump') { P('#b07848', 6, 3, 3, 1) }
+  if (ex === 'curve' || ex === 'curve2') { P(INK, 6, 4, 3, 3); P(ex === 'curve' ? '#3a3e48' : '#a8865a', 7, 4, 1, 2); P(INK, 9, 0, 2, 2) }
   if (ex === 'scope') { P(INK, 5, 0, 5, 2); P('#2a2e38', 6, 0, 3, 1) }
   if (ex === 'multi') { P(INK, 5, 2, L - 4, 1); P(lite, 5, 1, L - 4, 1); P(INK, 5, 0, L - 4, 1) }
   if (ex === 'dots') for (const x of [5, 7, 9]) P('#f2c94c', x, 3, 1, 1);
@@ -667,6 +672,8 @@ Object.assign(sfx, {
   bow: () => { tone(600, .06, 'triangle', .04, 0, 200); noise(.08, .06, 2500) },
   flame: () => noise(.09, .05, 300),
   boom: () => { noise(.06, .1, 1200); tone(220, .1, 'square', .03, 0, 120) },
+  ar: () => { noise(.05, .14, 1100); tone(180, .05, 'square', .035, 0, 90) },
+  ar2: () => { noise(.08, .18, 700); tone(120, .08, 'sawtooth', .045, 0, 60) },
   ray: () => { tone(1800, .14, 'square', .03, 0, 400); tone(900, .12, 'sine', .03, .02, 1600) },
   nail: () => { noise(.03, .08, 2500); tone(700, .03, 'square', .02, 0, 300) },
   kaboom: () => { noise(.5, .3, 120); tone(60, .5, 'sawtooth', .08, 0, 30) },

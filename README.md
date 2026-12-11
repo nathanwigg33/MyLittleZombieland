@@ -8,6 +8,15 @@ Zombies roam the woods all day in little groups (up to 6 at a time on day 1, mor
 
 Goals at the top of the screen walk new players through it all.
 
+## Town Rounds (second mode)
+Pick **Town Rounds** on the title screen for an endless, round-based mode in the walled town of Hollow Creek, in the spirit of classic "zombies" modes:
+- You start in the **Town Square** with a pistol, your bat and 500 points. Zombies tear boards off the windows to get in. Hold the button at a window to board it back up (+10 each).
+- Points: +10 per hit, +50 per kill, +120 for a bat kill. Spend them on **doors** to open the Market Street, Old Inn and Smithy Yard; **wall guns** (chalk drawings: Double-Barrel, Tommy Gun, Lever Rifle; buy again for ammo); the **Mystery Box** (950, random gun including Big Bertha and the Zapper, and sometimes a teddy bear appears and it flies off to another spot); and **perk machines**: Tough Tonic (twice the health), Quick Cola (faster reload), Double Fizz (faster, harder shots), Second Wind (get back up once).
+- Turn on the **power** in the Old Inn to wake up the perk machines (Second Wind works without it).
+- Power-ups drop now and then: Max Ammo, Insta-Kill, Double Points, Kaboom and Carpenter.
+- Each round has more zombies; from round 3 some jog and from round 6 some sprint. Health comes back when you haven't been bitten for a few seconds. Your best round is saved.
+- Guns aim for you at the nearest zombie you're facing toward. Hold the button to keep firing.
+
 Controls: drag on the left side of the screen to walk. The big button swings your bat or uses what you're holding (hold it to keep swinging), and opens gates and fixes fences when a ! shows. The small button switches items. 🔨 opens the Build menu. On a keyboard: WASD, Space, 1–8, Q to switch, B to build, I for the bag.
 
 ## Files
@@ -17,6 +26,7 @@ Controls: drag on the left side of the screen to walk. The big button swings you
 - `public/js/character.js` — character look + creator (shared)
 - `public/js/world.js` — the homestead map, terrain, fences and object drawing
 - `public/js/game.js` — player, bat, zombies and their path-finding, building, crops, rain barrels, day & night, HUD, saving
+- `public/js/rounds.js` — Town Rounds: the town map, guns, points, doors, Mystery Box, perks, power-ups and rounds
 - `public/art/` — sprite sheet (shared with Promise Land) and logo; `tools/make_logo.py` builds the logo and app icons
 
 Each player's camp is saved on their own device. Hosted on Cloudflare Workers (static assets), deployed automatically on push to `main`.

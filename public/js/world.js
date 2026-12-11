@@ -14,7 +14,7 @@ const OBJ = {
   barrel: { solid: 1, pickup: 'rainbarrel' }, torch: { solid: 1, pickup: 'torch' },
   fence: { solid: 1, wall: 12, pickup: 'fence' }, sfence: { solid: 1, wall: 30, pickup: 'wall' }, gate: { solid: 1, wall: 16, pickup: 'gate' },
 };
-const isWall = o => !!(o && OBJ[o.t] && OBJ[o.t].wall);
+const isWall = o => !!(o && OBJ[o.t] && OBJ[o.t].wall) && !(o.t === 'win' && o.hp <= 0);   // an empty window frame isn't a wall
 const World = {
   ground: null, objs: null, soil: {}, seed: 1,
   TENT: { x: 24, y: 17 }, CAMP: { x0: 17, y0: 11, x1: 31, y1: 24 }, GATE: { x: 24, y: 24 },
@@ -213,6 +213,12 @@ function drawObject(g, o, x, y, t) {
     case 'barrel': shadow(6); spr(AT.barrel[0], 0); if (barrelWater(o) >= 1) drawBubble(g, cx, by - 22, 'water', t); break;
     case 'torch': spr(AT.torch[0], 0); if (AT.fire) { const f = AT.fire[Math.floor(t * 9 + x) % AT.fire.length]; g.drawImage(f, Math.round(cx - f.width / 2), Math.round(by - 22 - f.height + 6)) } break;
     case 'fence': case 'gate': case 'sfence': drawFence(g, o, x, y, t); break;
+    // Town Rounds
+    case 'rwall': case 'win': case 'door': case 'power': drawTownWall(g, o, x, y, t); break;
+    case 'bld': { const s = AT[o.k][0]; g.fillStyle = 'rgba(30,20,10,.25)'; g.fillRect(x * 16 + 2, by - 3, o.w * 16 - 4, 4); g.drawImage(s, Math.round(x * 16 + o.w * 8 - s.width / 2), by - s.height + 2); break }
+    case 'well': shadow(9); spr(AT.well[0], 1); break;
+    case 'perk': drawPerkMachine(g, o, x, y, t); break;
+    case 'box': drawBox(g, x, y, t); break;
   }
   if (o.shake) o.shake = Math.max(0, o.shake - 1 / 60);
 }

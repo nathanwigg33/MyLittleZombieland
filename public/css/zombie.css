@@ -43,3 +43,40 @@ html,body{background:#1e2a1c}
 #night .lostrow span{display:flex;align-items:center;gap:3px;font-size:16px}
 #night .lostrow img{width:28px;height:28px;image-rendering:pixelated}
 #night .lostrow b{color:#c8321e}
+
+/* ---------- Town Rounds ---------- */
+#rhud,#prompt{display:none}
+body.rounds #rhud{display:block}
+body.rounds #btnBuild,body.rounds #goal,body.rounds #clock,body.rounds #meters .m:last-child{display:none}
+body.rounds #meters{top:calc(env(safe-area-inset-top) + 10px)}
+#rRound{position:fixed;left:calc(env(safe-area-inset-left) * .35 + 74px);top:calc(env(safe-area-inset-top) + 2px);font-family:'Pixelify Sans',sans-serif;font-weight:700;font-size:56px;line-height:1;color:#c81e12;text-shadow:0 3px 0 #3a0804,0 0 14px rgba(255,40,20,.45);z-index:6;pointer-events:none;min-height:56px}
+#rRound.flash{animation:rflash 2.4s ease-out}
+@keyframes rflash{0%,30%,60%{color:#fff;transform:scale(1.25)}15%,45%,80%{color:#c81e12;transform:scale(1)}}
+#rRound .tally{display:flex;gap:6px;padding-top:6px;position:relative}
+#rRound .tally i{display:block;width:7px;height:44px;background:#c81e12;border-radius:3px;box-shadow:0 3px 0 #3a0804;transform:rotate(3deg)}
+#rRound .tally i.sl{position:absolute;left:-6px;top:24px;width:58px;height:7px;transform:rotate(-28deg)}
+#rPerks{position:fixed;left:calc(env(safe-area-inset-left) * .35 + 12px);top:calc(env(safe-area-inset-top) + 66px);display:flex;gap:4px;z-index:6;pointer-events:none}
+#rPerks i{width:26px;height:26px;border-radius:50%;border:3px solid;display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:900;font-size:13px;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+#rPerks img{width:28px;height:28px;image-rendering:pixelated;animation:pulse .8s infinite}
+#rPts{position:fixed;right:calc(env(safe-area-inset-right) * .35 + 64px);top:calc(env(safe-area-inset-top) + 14px);z-index:6;pointer-events:none;text-align:right}
+#rPts b{display:block;font-family:Nunito,sans-serif;font-weight:900;font-size:30px;color:#fff3c8;text-shadow:0 3px 0 #3a1e08,0 0 8px rgba(0,0,0,.6)}
+#rPts .pop{display:block;color:#f2c94c;font-weight:900;font-size:16px;text-shadow:0 2px 0 #3a1e08;animation:popup 1s ease-out forwards}
+@keyframes popup{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-16px)}}
+#rAmmo{position:fixed;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 150px);z-index:6;pointer-events:none;text-align:right;color:#fff3c8;text-shadow:0 2px 0 #3a1e08,0 0 6px rgba(0,0,0,.8)}
+#rAmmo span{display:block;font-size:13px;font-weight:800}
+#rAmmo b{font-family:Nunito,sans-serif;font-weight:900;font-size:26px}
+#rAmmo small{font-size:16px;opacity:.8}
+body.rounds #prompt.on{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:rgba(20,14,10,.82);color:#fff3c8;border:2px solid #f2c94c;border-radius:10px;padding:6px 14px;font-weight:800;font-size:15px;z-index:7;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#prompt b{background:#f2c94c;color:#3a1e08;border-radius:6px;padding:0 6px;margin-left:6px}
+#prompt b.no{background:#8a3a2a;color:#ffd8c8}
+#hurt{--low:0}
+body.rounds #hurt{opacity:var(--low);background:radial-gradient(ellipse at center,rgba(255,0,0,0) 35%,rgba(200,10,0,.7) 100%)}
+body.rounds #hurt.on{animation:hurtf .5s ease-out}
+#over{position:fixed;inset:0;background:rgba(30,4,2,.7);display:none;align-items:center;justify-content:center;z-index:40}
+#over.on{display:flex;animation:fadein .6s}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+#over .card{min-width:min(360px,90vw);padding:18px 20px;text-align:center}
+#over .otitle{font-family:'Pixelify Sans',sans-serif;font-size:40px;color:#c81e12;text-shadow:0 3px 0 #3a0804}
+#over .o1{font-size:20px;font-weight:800;margin:4px 0 10px}
+#over .o2{text-align:left;margin-bottom:12px}
+@media (max-width:560px){#rRound{font-size:44px}#rAmmo{right:auto;left:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);text-align:left}body.rounds #prompt.on{bottom:calc(env(safe-area-inset-bottom) + 170px);white-space:normal;text-align:center}}

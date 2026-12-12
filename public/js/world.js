@@ -221,7 +221,7 @@ function drawObject(g, o, x, y, t) {
     case 'junk': { const s = AT[o.k][0]; shadow(Math.min(9, s.width / 2)); spr(s, o.k === 'bush' ? 3 : 0); break }
     case 'perk': drawPerkMachine(g, o, x, y, t); break;
     case 'box': drawBox(g, x, y, t); break;
-    case 'lhouse': case 'wreck': case 'bell': case 'lever': case 'rope': case 'trap': case 'fuel': case 'boat': case 'bpart': bayDrawObj(g, o, x, y, t); break;
+    case 'lhouse': case 'wreck': case 'bell': case 'lever': case 'rope': case 'trap': case 'fuel': case 'boat': case 'bpart': case 'shed': bayDrawObj(g, o, x, y, t); break;
     case 'pap': drawPap(g, x, y, t); break;
     case 'wave': drawWaveButton(g, x, y, t); break;
     case 'slamp': drawStreetLamp(g, x, y, t); break;

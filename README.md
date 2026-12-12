@@ -26,17 +26,24 @@ Pick **Town Rounds** on the title screen for an endless, round-based mode in the
 Controls: drag on the left side of the screen to walk. The big button swings your bat or uses what you're holding (hold it to keep swinging), and opens gates and fixes fences when a ! shows. The small button switches items. 🔨 opens the Build menu. On a keyboard: WASD, Space, 1–8, Q to switch, B to build, I for the bag.
 
 ## Driftwood Bay (second Town Rounds map)
-Tap **Town Rounds**, then pick **Driftwood Bay**: a seaside village where a river runs into the ocean.
-- **Areas:** Boardwalk Pier (start), Fishing Village (gate, 750), Lighthouse Point (across the river), Shipwreck Cove (across the river, or through the rocks from Lighthouse Point for 1,000) and Gull Island (out in the ocean).
-- **Zombies wade out of the water** next to every area you've opened. Shallow water slows you down; deep water you can't enter, but zombies swim (slowly).
-- **Raft:** ring the bell to call it, then ride across the river between the village and the cove (250).
-- **Drawbridge** between the pier and Lighthouse Point: lower it (1,000), and later raise it for 25 seconds (500) so zombies have to swim around.
-- **Rope bridge** from Lighthouse Point to Gull Island (1,250).
-- **Tide:** every 3 rounds the tide turns. At low tide a sandbar runs from the pier beach to Gull Island; at high tide it goes back under.
-- **Zap trap** on the pier (needs power, 1,000): electrifies the dock for 20 seconds. Don't stand on it!
-- **Fuel barrels:** shoot them to blow up nearby zombies (they come back each round). Stand clear.
-- **Power** is at the lighthouse door; turning it on starts the lighthouse beam sweeping.
-- **Escape:** find the Propeller (Shipwreck Cove), the Ship's Wheel (Lighthouse Point) and the Engine (Gull Island), bring them to the broken boat at the end of the pier, fix it, survive 60 seconds of nonstop zombies, then board the boat to win.
+Tap **Town Rounds**, then pick **Driftwood Bay**: a seaside town where a river runs into the ocean. Every building, path and prop is placed by hand.
+- **Five areas:** the Boardwalk (start), the Fishing Village (through the gate, 750), Lighthouse Cliffs (across the drawbridge), Boathouse Cove (through the rockslide, 1250, or by raft) and Gull Island.
+- **Water:** you can never walk in it, but zombies swim (slowly) and climb out of the river and the ocean next to every area you've opened.
+- **Raft:** ring the bell to call it; ride it across the river between the two landings (250). It only ever runs that one crossing.
+- **Drawbridge:** lower it to reach the cliffs (1000). Raise it for 25 seconds (500) to make zombies swim.
+- **Rope bridge** to Gull Island (1500), or walk the sandbar at low tide. The tide turns every 3 rounds, and the sea washes you back to shore if you're still on the bar.
+- **Zap trap** on the pier (needs power), **fuel barrels** you can shoot (they chain-react), and the power switch at the lighthouse.
+- **Escape:** there is a hidden way off the map. No signs point to it.
+
+<details><summary>Spoiler: how to escape</summary>
+
+1. Turn on the power. Three glowing green message bottles appear: in the river near the cove, behind the blue house in the village, and in the water beside the pier. Shoot all three.
+2. The lighthouse light turns green. Every so often the beam stops and lights up a patch of sand (west beach, east beach below the cliffs, or Gull Island). Hit the glowing patch 3 times with your melee weapon to dig up the **Captain's Key**.
+3. Use the key on the padlocked boathouse door in the cove. The **Engine** rolls out.
+4. Kill 15 zombies with the zap trap. The **Ship's Wheel** washes up next to the pier.
+5. Start the next round: **the Captain** (a big gold zombie in a captain's hat) walks out of the sea. Insta-kill and Kaboom don't work on him. He drops the **Propeller**.
+6. Fix the boat at the end of the pier, hold out for 90 seconds, then get in.
+</details>
 
 ## Shooting Range (third mode)
 Pick **Shooting Range** on the title screen to try every weapon. All 21 weapons hang on a gun rack along the back wall and are free to take; the Upgrade Anvil is free too and cycles a gun through level 2, level 3 and back. Spare ammo never runs out. Fifteen practice zombies stand in lanes at different distances and pop back up 1.5 seconds after you drop them. The big red button sends a wave of 10 real zombies that chase you (each wave is tougher than the last), and nothing can hurt you here.
@@ -48,7 +55,7 @@ Pick **Shooting Range** on the title screen to try every weapon. All 21 weapons 
 - `public/js/character.js` — character look + creator (shared)
 - `public/js/world.js` — the homestead map, terrain, fences and object drawing
 - `public/js/game.js` — player, bat, zombies and their path-finding, building, crops, rain barrels, day & night, HUD, saving
-- `public/js/bay.js` — Driftwood Bay: the beach/river map, water, raft, bridges, tide, trap, fuel barrels, boat parts and the escape
+- `public/js/bay.js` — Driftwood Bay: the hand-built beach/river map, raft, bridges, tide, trap, fuel barrels and the hidden escape quest
 - `public/js/rounds.js` — Town Rounds: the town map, guns, points, doors, Mystery Box, perks, power-ups and rounds
 - `public/art/` — sprite sheet (shared with Promise Land) and logo; `tools/make_logo.py` builds the logo and app icons
 

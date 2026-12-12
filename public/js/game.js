@@ -193,7 +193,7 @@ function hit(tool, act) {
   if (tool === 'bat') {
     const zs = zombiesInReach(), dmg = GM === 'rounds' ? (state.inv[0] && state.inv[0].id === 'machete' ? 10 + R.round * 1.5 : 3 + Math.floor(R.round / 3)) : ITEMS[selItem() ? selItem().id : 'bat'].dmg || 1;
     if (zs.length) { for (const z of zs) hurtZombie(z, dmg, true); return }
-    if (GM === 'rounds') { sfx.miss(); return }
+    if (GM === 'rounds') { if (R.map === 'bay' && bayDig()) return; sfx.miss(); return }
     const [dx, dy] = faceVec(), [fx, fy] = facingCell(); const cells = [[fx, fy], [fx + dy, fy + dx], [fx - dy, fy - dx]];
     const t = findTarget('bat'); if (t) cells.push([t.x, t.y]);
     const seen = new Set(); let any = false;
@@ -491,7 +491,7 @@ function hitWall(x, y, o) {
   else if (o.hp === Math.floor(OBJ[o.t].wall * .5) && (!hitWall.w2 || GT - hitWall.w2 > 10)) { hitWall.w2 = GT; toast('Your fence is cracking! Fix it with wood.') }
 }
 function hurtZombie(z, dmg, melee) {
-  if (z.dead) return; if (GM === 'rounds') { if (R.insta > 0) dmg = z.hp; rOnHit(z, dmg, melee) }
+  if (z.dead) return; if (GM === 'rounds') { if (R.insta > 0 && !z.captain) dmg = z.hp; rOnHit(z, dmg, melee) }
   const quiet = GM === 'rounds' && R.quietHit;
   z.hp -= dmg; z.flash = .18; if (quiet) z.flash = .06; else z.stun = z.run ? .1 : .15; const d = Math.hypot(z.x - player.x, z.y - player.y) || 1; if (!quiet) { z.kx = (z.x - player.x) / d * .2; z.ky = (z.y - player.y) / d * .2 }
   if (z.kind === 'roam') z.st = 'chase'; if (!quiet) { sfx.bonk(); chips(z.x, z.y - .4, '#8fd06a', 5); shake(.12) }
@@ -522,8 +522,9 @@ function drawZombie(g, z) {
   const frames = fr[anim], c = frames[((i % frames.length) + frames.length) % frames.length];
   const m = ATMETA.char, a = m.anims[anim], dx = m.feetX - a.ox, dy = m.feetY - a.oy, X = Math.round(fx + ldx * ln + wob), Y = Math.round(fy + ldy * ln + sp);
   if (sp) { g.save(); g.beginPath(); g.rect(X - 20, Y - 40, 40, 40); g.clip() }
-  const img = z.flash > 0 ? whiteOf(c) : z.slow > 0 ? (frostC.get(c) || (frostC.set(c, tintCanvas(c, [.6, .8, 1.3], [20, 40, 70])), frostC.get(c))) : c;
+  const img = z.flash > 0 ? whiteOf(c) : z.captain ? capOf(c) : z.slow > 0 ? (frostC.get(c) || (frostC.set(c, tintCanvas(c, [.6, .8, 1.3], [20, 40, 70])), frostC.get(c))) : c;
   if (flip) { g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(img, -dx, Y - dy); g.restore() } else g.drawImage(img, X - dx, Y - dy);
+  if (z.captain) drawCapHat(g, X, Y);
   if (sp) g.restore();
   // little glowing eyes at night
   if (!z.dead && dayLight()[0] > .4 && z.dir !== 'n') { g.fillStyle = '#e8ff7a'; const ex = z.dir === 's' ? [X - 2, X + 1] : z.dir === 'l' ? [X - 3] : [X + 2]; for (const e of ex) g.fillRect(e, Y - 13, 1, 1) }

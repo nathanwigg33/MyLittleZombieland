@@ -357,7 +357,7 @@ function rUpdate(dt) {
     if (R.spawned >= R.toSpawn && !alive) { R.phase = 'break'; R.t = R.round < 3 ? 20 : 12; sfx.roundEnd(); toast(`Round ${R.round} cleared! Next round in ${Math.round(R.t)} seconds.`) }
   }
   // a zombie that hasn't gotten anywhere for 8 seconds (and isn't busy) quietly comes back in at a window
-  for (const z of zombies) { if (z.dead || z.spawn > 0 || z.dummy) continue; if (z.sx === undefined || Math.hypot(z.x - z.sx, z.y - z.sy) > .6 || z.atk > 0 || z.wind > 0 || z.stun > 0) { z.sx = z.x; z.sy = z.y; z.stk = 0 } else if ((z.stk += dt) > 8) { z.dead = 1; z.fade = 0; R.spawned--; } }
+  for (const z of zombies) { if (z.dead || z.spawn > 0 || z.dummy) continue; if (z.sx === undefined || Math.hypot(z.x - z.sx, z.y - z.sy) > .6 || z.atk > 0 || z.wind > 0 || z.stun > 0) { z.sx = z.x; z.sy = z.y; z.stk = 0 } else if ((z.stk += dt) > 8) { z.dead = 1; z.fade = 0; if (z.captain) R.ee.captain = 0; else R.spawned--; } }
   if (R.map === 'bay') bayUpdate(dt);
   R.boost = Math.max(0, (R.boost || 0) - dt);
   R.insta = Math.max(0, R.insta - dt); R.dbl = Math.max(0, R.dbl - dt);
@@ -411,6 +411,7 @@ function rSpawnZombie() {
 }
 function rOnHit(z, dmg, melee) { if (R.range) return; if (!R.quietHit || Math.random() < .12) addPoints(10) }
 function rOnKill(z, melee) {
+  if (R.map === 'bay') bayZombieDied(z);
   R.kills++; if (R.range) return; addPoints(melee ? 120 : 50);
   if (R.drops < 4 && Math.random() < .03) { R.drops++; R.pws.push({ k: pick(['ammo', 'ammo', 'insta', 'double', 'double', 'nuke', 'carpenter']), x: z.x, y: z.y - .2, t: 0 }) }
 }
@@ -590,13 +591,14 @@ function powerUp(k) {
   if (k === 'ammo') for (const s of state.inv) if (s && GUNS[s.id]) { s.res = GUNS[s.id].res; s.mag = GUNS[s.id].mag }
   if (k === 'insta') R.insta = 20;
   if (k === 'double') R.dbl = 20;
-  if (k === 'nuke') { shake(.5); for (const z of zombies) if (!z.dead && z.spawn <= 0) { z.dead = 1; z.fade = 1; poof(z.x, z.y); R.kills++ } addPoints(400) }
+  if (k === 'nuke') { shake(.5); for (const z of zombies) if (!z.dead && z.spawn <= 0 && !z.captain) { z.dead = 1; z.fade = 1; poof(z.x, z.y); R.kills++ } addPoints(400) }
   if (k === 'carpenter') { World.objs.forEach(o => { if (o && o.t === 'win') o.hp = 6 }); FF.dirty = 1; addPoints(200) }
   hudSig = '';
 }
 
 // ---------- drawing ----------
 function rDrawWorld(g, t) {
+  if (R.map === 'bay') bayDrawWorld(g, t);
   for (const p of R.pws) {
     if (p.t > 20 && Math.floor(p.t * 8) % 2) continue; const X = p.x * 16, Y = p.y * 16 - 10 + Math.sin(t * 3 + p.x) * 2;
     const gr = g.createRadialGradient(X, Y, 1, X, Y, 14); gr.addColorStop(0, 'rgba(160,255,140,.7)'); gr.addColorStop(1, 'rgba(160,255,140,0)'); g.fillStyle = gr; g.fillRect(X - 14, Y - 14, 28, 28);

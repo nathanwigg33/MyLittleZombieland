@@ -19,7 +19,7 @@ Pick **Town Rounds** on the title screen for an endless, round-based mode in the
 - You carry two guns (the two slots on the bar) and your melee weapon has its own button: swing the bat or Machete any time without putting your gun away (F on a keyboard).
 - Guns aim for you at the nearest zombie you're facing toward. Hold the button to keep firing. Guns only reload on their own when empty; tap ↻ (or R on a keyboard) to reload early.
 - You get 10 seconds before round 1, and 20-second breaks after rounds 1 and 2. Early rounds spawn slowly.
-- Wall guns are lit-up boards with their name and price showing when you're near. Better ones unlock in later rounds: Pistol and Double-Barrel from the start; Tommy Gun and Machete in round 3; Lever Rifle in round 5. The Mystery Box gives weaker guns early, adds stronger ones from round 4, and its best (Torch Spitter, Frost Blower, Boom Tube, Grinder, Zapper) from round 7.
+- Wall guns are lit-up boards with their name and price showing when you're near. Better ones unlock in later rounds: Pistol and Double-Barrel from the start; Tommy Gun and Machete in round 3; Lever Rifle in round 5. The Mystery Box can give any of its guns in any round, even round 1 (the strongest ones are a little rarer).
 - Every gun fires while you hold the button. Pressing the button to buy something or board a window never fires your gun.
 - **Upgrade Anvil** (Smithy Yard, needs power): upgrade the gun you're holding twice: 5,000 for level 2 (about twice the damage, 50% more ammo, new name) and 8,000 for level 3 (★, much stronger, double ammo).
 

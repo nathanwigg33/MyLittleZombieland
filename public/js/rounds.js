@@ -38,12 +38,11 @@ const UPG = { ranger: 'Ranger Elite', warhawk: 'Thunderhawk', burst: 'Triple Thr
 const LVL = [null, { dm: 1, mm: 1 }, { dm: 2.2, mm: 1.5 }, { dm: 3.6, mm: 2 }], PAP_COST = [0, 5000, 8000];
 const gMag = s => Math.ceil(GUNS[s.id].mag * LVL[s.lv || 1].mm), gRes = s => Math.ceil(GUNS[s.id].res * LVL[s.lv || 1].mm);
 const gName = s => (s.lv || 1) === 1 ? GUNS[s.id].n : UPG[s.id] + ((s.lv || 1) === 3 ? ' ★' : '');
-// what the Mystery Box can give: better guns only show up in later rounds
+// what the Mystery Box can give: every gun can show up in any round (the strongest ones are a bit rarer)
 function boxPool() {
-  const p = ['shotgun', 'revolver', 'smg', 'nailgun', 'blunder', 'burst', 'revolver', 'nailgun'];
-  if (R.round >= 4) p.push('rifle', 'pump', 'crossbow', 'lmg', 'sniper', 'burst', 'pump', 'raygun', 'ranger', 'ranger');
-  if (R.round >= 7) p.push('warhawk', 'warhawk', 'flamer', 'boomtube', 'zapper', 'minigun', 'raygun', 'frost', 'sniper', 'lmg');
-  return p;
+  return ['shotgun', 'revolver', 'smg', 'nailgun', 'blunder', 'burst', 'revolver', 'nailgun',
+    'rifle', 'pump', 'crossbow', 'lmg', 'sniper', 'burst', 'pump', 'raygun', 'ranger', 'ranger',
+    'warhawk', 'warhawk', 'flamer', 'boomtube', 'zapper', 'minigun', 'raygun', 'frost', 'sniper', 'lmg'];
 }
 ITEMS.machete = { n: 'Machete', icon: 'ic_machete', tool: 'bat', d: 'Hits much harder and swings faster than the bat.' };
 for (const k in GUNS) ITEMS[k] = { n: GUNS[k].n, icon: 'ic_' + k, gun: k, d: '' };

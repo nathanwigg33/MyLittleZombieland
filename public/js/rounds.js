@@ -341,7 +341,7 @@ function spend(cost) { if (R.points < cost) { toast(`You need ${cost} points.`);
 
 // ---------- rounds ----------
 const roundCount = r => r <= 5 ? [6, 9, 14, 20, 26][r - 1] : Math.min(26 + (r - 5) * 8, 130);
-const zHp = r => r < 10 ? 3 + Math.round(r * 2.4) : Math.round(25 * Math.pow(1.12, r - 9));
+const zHp = r => r < 10 ? 3 + Math.round(r * 2.4) : 25 + Math.round((r - 9) * 3);   // grows steadily after round 9 (it used to grow 12% a round, which got too spongy)
 function nextRound() {
   R.round++; R.phase = 'active'; if (R.map === 'bay') bayNextRound(); R.toSpawn = roundCount(R.round); R.spawned = 0; R.killed = 0; R.t = 1; R.drops = 0;
   hudSig = ''; sfx.roundStart(); const el = $('#rRound'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');

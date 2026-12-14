@@ -31,7 +31,7 @@ function gen() {
   rect(72, 9, 81, 37, F.cinema); rect(8, 45, 28, 54, F.sports); rect(61, 45, 81, 54, F.dock); rect(62, 40, 68, 43, F.sec);
   // corridors between areas (three of them have traps in them)
   rect(18, 31, 21, 32, F.hall); rect(68, 31, 71, 32, F.hall); rect(44, 38, 45, 44, F.hall); rect(32, 24, 33, 25, F.hall); rect(56, 24, 57, 25, F.hall);
-  rect(44, 15, 45, 16, F.arcade); rect(29, 49, 31, 50, F.food); rect(12, 38, 13, 44, F.dept); rect(58, 49, 60, 50, F.food); rect(76, 38, 77, 44, F.cinema);
+  rect(44, 15, 45, 16, F.arcade); rect(29, 49, 31, 50, F.food); rect(12, 38, 13, 44, F.dept); rect(58, 49, 60, 50, F.food); rect(18, 19, 22, 20, F.dept); rect(67, 19, 71, 20, F.toys); rect(76, 38, 77, 44, F.cinema);
   // doors you buy (security shutters), two tiles wide
   const door = (cells, cost, to2, id) => cells.forEach(([x, y]) => put(x, y, { t: 'door', cost, to2, id }));
   door([[44, 44], [45, 44]], 750, ['food', 'hall'], 'd1');
@@ -44,6 +44,8 @@ function gen() {
   door([[12, 38], [13, 38]], 1000, ['dept', 'sports'], 'd8');
   door([[60, 49], [60, 50]], 1250, ['dock', 'food'], 'd9');
   door([[76, 38], [77, 38]], 1250, ['cinema', 'dock'], 'd10');
+  door([[22, 19], [22, 20]], 1000, ['arcade', 'dept'], 'd11');
+  door([[71, 19], [71, 20]], 1000, ['cinema', 'toys'], 'd12');
   put(65, 44, { t: 'sdoor' }); fl[idx(65, 44)] = F.sec;
   // which area every floor cell belongs to (doors are the borders)
   const zm = R.zm = new Array(W * H).fill(null), seeds = { food: [44, 50], hall: [30, 31], dept: [12, 20], arcade: [33, 15], toys: [55, 15], cinema: [76, 20], sports: [18, 50], dock: [70, 48], sec: [65, 41] };
@@ -100,10 +102,29 @@ function gen() {
   md(66, 49, 'fork');
   for (const [x, y] of [[28, 29], [61, 29], [28, 34], [61, 34], [26, 37], [63, 37], [36, 26], [52, 26]]) md(x, y, 'plant');   // atrium
   md(35, 31, 'bench'); md(54, 32, 'bench'); md(37, 29, 'kiosk'); md(52, 34, 'kiosk');
-  for (const [x, y] of [[63, 41], [67, 41]]) md(x, y, 'monitor');                                             // security office
+  for (const [x, y] of [[63, 41], [67, 41]]) md(x, y, 'monitor');
+  // department store: a perfume counter island, fitting rooms, palms
+  foot(11, 33, 4, 2, { t: 'md', k: 'counter', w: 4 }); for (const y of [17, 18, 19, 20]) md(8, y, 'fit'); md(16, 10, 'palm'); md(9, 36, 'palm'); md(16, 24, 'trash');
+  // arcade: air hockey, a claw machine
+  foot(25, 16, 2, 1, { t: 'md', k: 'airh', w: 2 }); foot(39, 21, 2, 1, { t: 'md', k: 'airh', w: 2 }); md(42, 17, 'claw'); md(23, 22, 'trash');
+  // toy store: a ball pit and a toy castle
+  foot(58, 21, 3, 2, { t: 'md', k: 'ballpit', w: 3 }); foot(47, 11, 2, 2, { t: 'md', k: 'castle', w: 2 });
+  // cinema lobby: concession stand, popcorn machine
+  foot(78, 32, 3, 1, { t: 'md', k: 'concess', w: 3 }); md(81, 31, 'popcorn'); md(73, 36, 'palm'); md(75, 28, 'trash');
+  // sports shop: basketball hoop, treadmills, a kayak
+  md(10, 45, 'hoop'); for (const x of [17, 19, 21]) md(x, 54, 'tread'); foot(25, 51, 2, 1, { t: 'md', k: 'kayak', w: 2 });
+  // food court: a burger stand, bins, palms
+  foot(55, 45, 3, 1, { t: 'md', k: 'stand', w: 3, v: 2 }); md(43, 47, 'trash'); md(46, 52, 'trash'); md(32, 45, 'palm'); md(57, 54, 'palm');
+  // loading dock: a conveyor, pallets, boxes
+  foot(76, 50, 4, 1, { t: 'md', k: 'conv', w: 4 }); for (const [x, y] of [[64, 50], [65, 50], [66, 53], [67, 53], [68, 53]]) md(x, y, (x + y) % 2 ? 'pallet' : 'boxes');
+  // atrium: escalators, the mall directory, bins
+  foot(31, 33, 2, 3, { t: 'md', k: 'escal', w: 2 }); foot(57, 32, 2, 3, { t: 'md', k: 'escal', w: 2 }); md(30, 26, 'dir'); md(59, 37, 'dir'); md(48, 26, 'trash'); md(38, 37, 'trash');
+  // shopping carts left lying around
+  for (const [x, y] of [[50, 53], [34, 49], [20, 46], [12, 26], [36, 11], [64, 15], [79, 21], [72, 47], [40, 31], [62, 27 + 1]]) md(x, y, 'cart');                                             // security office
   // ceiling vents (zombies drop out of these) and ceiling lights
   R.vents = [[25, 30], [64, 32], [36, 34], [53, 29], [34, 53], [56, 49], [10, 21], [16, 33], [26, 21], [42, 12], [48, 21], [65, 13], [74, 20], [80, 28], [9, 47], [27, 53], [63, 53], [79, 48]];
   R.lights = []; for (let y = 9; y < 55; y++) for (let x = 8; x < 82; x++) { const f = fl[idx(x, y)]; if (f >= F.hall && (x % 5 === 2) && (y % 5 === 1)) R.lights.push([x + .5, y + .5, ((x * 7 + y * 3) % 3) === 0]) }
+  R.sky = [[30, 31], [38, 28], [51, 35], [59, 30]];
   R.start = [44.5, 50.7]; R.open = { food: 1 }; R.parts = {}; R.escape = null; R.riding = false; R.nextBoss = 6; R.bossQ = [];
   R.escName = 'Truck'; R.escMsg = 'The truck is ready! Get in!';
   R.ee = { heads: {}, chime: 0, tickets: 0, card: false, open: false, keys: false, batt: false, battBoss: false };
@@ -276,6 +297,28 @@ function bakeMall() {
     P('#c8ccd2', ny === y ? Math.min(X, nx * 16 + 8) : X + 4, ny === y ? Y + 4 : Math.min(Y, ny * 16 + 8), ny === y ? 17 : 1, ny === y ? 1 : 17) }
   // trap floors: warning stripes
   for (const tp of R.traps) for (const [x, y] of tp.cells) { const X = x * 16, Y = y * 16; for (let k = 0; k < 16; k += 4) { P('#f2c94c', X + k, Y, 2, 2); P('#f2c94c', X + k, Y + 14, 2, 2) } if (tp.id === 'zap') { P('#6a6e78', X + 2, Y + 4, 12, 8); P('#8a909c', X + 3, Y + 5, 10, 1) } if (tp.id === 'fire') { P('#3a3a44', X + 3, Y + 3, 10, 10); for (let k = 0; k < 3; k++) P('#1a1a20', X + 4 + k * 3, Y + 4, 2, 8) } if (tp.id === 'spin') { P('#5a5e68', X + 5, Y + 5, 6, 6); P('#2a2a30', X + 7, Y + 7, 2, 2) } }
+  // shopfronts along the atrium: shop windows with little displays and striped awnings
+  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) { if (fl[idx(x, y)] !== F.wall || R.zm[idx(x, y + 1)] !== 'hall' || World.objs[idx(x, y)] && World.objs[idx(x, y)].t !== 'mwall') continue;
+    const X = x * 16, Y = y * 16, sh = Math.floor(x / 4), col = ['#e8413a', '#3a8ad8', '#2a8a3a', '#e8913a', '#7a3ac8'][sh % 5];
+    P('#2a3a4a', X, Y + 6, 16, 9); P('rgba(140,200,230,.35)', X + 1, Y + 7, 6, 2); for (let k = 0; k < 2; k++) P(['#f2c94c', '#ff8ad8', '#7cf07c', '#c8a8ff'][(x + k) & 3], X + 3 + k * 7, Y + 10, 4, 5); P(INK, X, Y + 5, 16, 1);
+    for (let k = 0; k < 4; k++) P(k % 2 ? '#f4efe4' : col, X + k * 4, Y + 1, 4, 4); P(INK, X, Y + 5, 16, 1) }
+  // cinema posters on the lobby walls
+  for (const [x, y, c] of [[72, 8, '#3a8ad8'], [81, 8, '#e8913a']]) { P(INK, x * 16 + 3, y * 16 + 5, 10, 11); P(c, x * 16 + 4, y * 16 + 6, 8, 9); P('#f4efe4', x * 16 + 5, y * 16 + 12, 6, 1) }
+  // sports shop: a painted half court; arcade: a dance pad; toy store: a toy train ring
+  g.strokeStyle = '#f4efe4'; g.lineWidth = 1; g.strokeRect(8 * 16 + 3, 46 * 16 + .5, 6 * 16, 6 * 16); g.beginPath(); g.arc(11 * 16 + 3, 52 * 16 + .5, 32, Math.PI, 0); g.stroke(); g.beginPath(); g.arc(11 * 16 + 3, 46 * 16 + .5, 14, 0, Math.PI); g.stroke();
+  for (let k = 0; k < 9; k++) P(['#ff5ad8', '#5af0ff', '#ffe85a', '#7cf07c'][k & 3], 34 * 16 + 2 + (k % 3) * 9, 21 * 16 + 2 + Math.floor(k / 3) * 9, 8, 8);
+  g.strokeStyle = '#6a4a2e'; g.lineWidth = 3; g.beginPath(); g.ellipse(54 * 16, 20.5 * 16, 40, 30, 0, 0, 7); g.stroke(); g.strokeStyle = '#c8ccd2'; g.lineWidth = 1; g.beginPath(); g.ellipse(54 * 16, 20.5 * 16, 40, 30, 0, 0, 7); g.stroke();
+  // welcome mats inside the boarded doors
+  World.objs.forEach((q, i) => { if (!q || q.t !== 'win') return; const x = (i % W) - q.ox, y = ((i / W) | 0) - q.oy; P('#5a3a2a', x * 16 + 2, y * 16 + 3, 12, 10); P('#7a5a3a', x * 16 + 3, y * 16 + 4, 10, 8) });
+  // mess everywhere: papers, dirt, broken glass, dead leaves, spilled soda
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const f = fl[idx(x, y)]; if (f < F.hall) continue; const h = hash(x * 13, y * 7), X = x * 16, Y = y * 16; if (h > .22) continue;
+    const kind = Math.floor(hash(x, y * 3) * 6), ax = X + 2 + Math.floor(hash(x, y) * 9), ay = Y + 2 + Math.floor(hash(y, x) * 9);
+    if (kind === 0) { P('#f4efe4', ax, ay, 4, 3); P('#c8c0b0', ax, ay + 2, 4, 1) }
+    else if (kind === 1) { g.fillStyle = 'rgba(60,40,20,.18)'; g.beginPath(); g.ellipse(ax + 3, ay + 3, 6, 3, 0, 0, 7); g.fill() }
+    else if (kind === 2) { for (let k = 0; k < 4; k++) P('rgba(200,235,255,.8)', ax + Math.floor(hash(k, x) * 6), ay + Math.floor(hash(y, k) * 5), 1, 1) }
+    else if (kind === 3) { P('#8a6a2a', ax, ay, 2, 1); P('#6a8a3a', ax + 4, ay + 3, 2, 1); P('#9a5a2a', ax + 1, ay + 5, 2, 1) }
+    else if (kind === 4 && f !== F.cinema) { g.fillStyle = 'rgba(120,40,30,.25)'; g.beginPath(); g.ellipse(ax + 3, ay + 3, 5, 2.5, .4, 0, 7); g.fill() }
+    else { P('rgba(0,0,0,.12)', ax, ay, 7, 1); P('rgba(0,0,0,.12)', ax + 3, ay + 1, 1, 4) } }
   // vents
   for (const [x, y] of R.vents) { const X = x * 16, Y = y * 16; P(INK, X + 2, Y + 3, 12, 10); P('#8a909c', X + 3, Y + 4, 10, 8); for (let k = 0; k < 4; k++) P('#3a3e48', X + 4, Y + 5 + k * 2, 8, 1) }
 }
@@ -298,7 +341,8 @@ function drawGround(g, x0, y0, x1, y1, t) {
     g.restore() }
 }
 function lights(lamp, x0, y0, x1, y1) {
-  for (const [x, y, emerg] of R.lights) { if (x < x0 - 5 || x > x1 + 5 || y < y0 - 5 || y > y1 + 5) continue; if (R.power) lamp(x, y, 60, .8); else if (emerg) lamp(x, y, 26, .45) }
+  for (const [x, y, emerg] of R.lights) { if (x < x0 - 5 || x > x1 + 5 || y < y0 - 5 || y > y1 + 5) continue; if (R.power) lamp(x, y, 60, .8); else if (emerg && Math.sin(GT * 23 + x * 3.1 + y) > -.85) lamp(x, y, 26, .45) }
+  for (const [x, y] of R.sky) lamp(x + .5, y + .5, 46, R.power ? .3 : .55);
   if (R.tr.moving || R.riding) { const [x, y] = carPos(0); lamp(x, y, 40, .7) }
   for (const tp of R.traps) if (tp.t > 0) { const [x, y] = tp.cells[Math.floor(tp.cells.length / 2)]; lamp(x + .5, y + .5, 50, .9) }
   if (R.ee.chime >= 1) lamp(44.5, 30.5, 50, .8);
@@ -352,12 +396,37 @@ function drawDeco(g, o, x, y, t, P, shadow) {
       Q(INK, -12, -24, 24, 22); Q('#b88a58', -11, -23, 22, 20); Q('#e4c8a0', -6, -16, 12, 10); Q(INK, -10, -40, 20, 17); Q('#b88a58', -9, -39, 18, 15); Q(INK, -12, -44, 7, 7); Q(INK, 5, -44, 7, 7); Q('#b88a58', -11, -43, 5, 5); Q('#b88a58', 6, -43, 5, 5); Q(INK, -5, -34, 2, 2); Q(INK, 3, -34, 2, 2); Q(INK, -1, -30, 2, 2); Q('#e8413a', -4, -24, 8, 3); break }
     case 'seat': shadow(7); P(INK, -7, -12, 14, 12); P('#a83232', -6, -11, 12, 10); P('#c84242', -6, -11, 12, 3); P(INK, -1, -11, 1, 10); break;
     case 'table': shadow(8); P(INK, -7, -11, 14, 6); P('#f4efe4', -6, -10, 12, 4); P(INK, -1, -5, 2, 5); P(INK, -9, -7, 3, 7); P('#e8413a', -8, -6, 1, 5); P(INK, 6, -7, 3, 7); P('#e8413a', 7, -6, 1, 5); break;
-    case 'stand': { const X = x * 16, Y = y * 16 + 16, Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; Q(INK, 0, -16, 48, 16); Q('#f4efe4', 1, -15, 46, 14); Q(o.v ? '#2a8a3a' : '#e8913a', 1, -15, 46, 4); Q(INK, 2, -30, 44, 12); Q(o.v ? '#7cf07c' : '#ffe08a', 3, -29, 42, 10); g.fillStyle = INK; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText(o.v ? 'TACOS' : 'PIZZA', X + 24, Y - 21); break }
+    case 'stand': { const X = x * 16, Y = y * 16 + 16, Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; Q(INK, 0, -16, 48, 16); Q('#f4efe4', 1, -15, 46, 14); Q(['#e8913a', '#2a8a3a', '#c8321e'][o.v], 1, -15, 46, 4); Q(INK, 2, -30, 44, 12); Q(['#ffe08a', '#7cf07c', '#ffb0a0'][o.v], 3, -29, 42, 10); g.fillStyle = INK; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText(['PIZZA', 'TACOS', 'BURGERS'][o.v], X + 24, Y - 21); break }
     case 'crate': shadow(7); g.drawImage(AT.crate[0], x * 16, y * 16 + 16 - AT.crate[0].height); break;
     case 'fork': shadow(8); P(INK, -7, -16, 12, 14); P('#f2c94c', -6, -15, 10, 12); P(INK, -6, -20, 8, 5); P('#8ad0ff', -5, -19, 6, 3); P(INK, 5, -12, 3, 1); P(INK, 5, -6, 3, 1); P(INK, -6, -3, 4, 3); P(INK, 2, -3, 4, 3); break;
     case 'plant': shadow(6); P(INK, -5, -8, 10, 8); P('#c8a070', -4, -7, 8, 6); for (const [a, b] of [[-6, -18], [-2, -22], [2, -19], [-4, -14], [1, -14]]) { P(INK, a, b, 5, 7); P('#4a9a3a', a + 1, b + 1, 3, 5) } break;
     case 'bench': shadow(8); P(INK, -8, -9, 16, 5); P('#8a6a4a', -7, -8, 14, 3); P(INK, -7, -4, 2, 4); P(INK, 5, -4, 2, 4); break;
     case 'kiosk': shadow(8); P(INK, -8, -18, 16, 18); P('#3a8ad8', -7, -17, 14, 16); P(INK, -6, -24, 12, 6); P('#f2c94c', -5, -23, 10, 4); P('#f4efe4', -6, -10, 12, 2); break;
+    case 'counter': { const X = x * 16, Y = y * 16 + 16, Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; g.fillStyle = 'rgba(20,16,10,.25)'; g.fillRect(X + 2, Y - 4, 62, 5);
+      Q(INK, 0, -30, 64, 30); Q('#f4efe4', 1, -29, 62, 28); Q('#c8a8d8', 1, -29, 62, 5); Q('#8ad0ff', 4, -22, 56, 8); for (let k = 0; k < 7; k++) { const c = ['#e8413a', '#f2c94c', '#c8a8ff', '#7cf07c'][k & 3]; Q(INK, 7 + k * 8, -21, 4, 6); Q(c, 8 + k * 8, -20, 2, 4) } break }
+    case 'fit': P(INK, -8, -24, 16, 24); P('#5a3a6a', -7, -23, 14, 22); for (let k = 0; k < 4; k++) P('#7a5a8a', -6 + k * 4, -22, 2, 20); P('#c8ccd2', -8, -24, 16, 2); break;
+    case 'palm': shadow(6); P(INK, -5, -8, 10, 8); P('#8a6a4a', -4, -7, 8, 6); P(INK, -1, -22, 3, 15); P('#8a6a4a', 0, -21, 1, 13); for (const [a, b, w] of [[-10, -26, 9], [1, -26, 9], [-7, -30, 6], [1, -30, 6], [-3, -32, 6]]) { P(INK, a, b, w, 4); P('#4a9a3a', a + 1, b + 1, w - 2, 2) } break;
+    case 'trash': shadow(5); P(INK, -4, -12, 8, 12); P('#6a6e78', -3, -11, 6, 10); P('#8a909c', -3, -11, 6, 2); P('#f4efe4', -2, -13, 2, 2); P('#7cbf5a', 1, -13, 2, 1); break;
+    case 'airh': { const X = x * 16, Y = y * 16 + 16, Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; g.fillStyle = 'rgba(20,16,10,.25)'; g.fillRect(X + 2, Y - 3, 28, 4);
+      Q(INK, 0, -14, 32, 10); Q('#3a8ad8', 1, -13, 30, 8); Q('#d8f0ff', 3, -12, 26, 6); Q('#e8413a', 15, -12, 1, 6); Q('#e8413a', 6, -10, 2, 2); Q('#3a8ad8', 24, -10, 2, 2); Q(INK, 3, -4, 2, 4); Q(INK, 27, -4, 2, 4); break }
+    case 'claw': shadow(7); P(INK, -7, -28, 14, 28); P('#e8413a', -6, -27, 12, 26); P('#d8f0ff', -5, -24, 10, 12); for (const [a, b, c] of [[-4, -15, '#f2c94c'], [-1, -15, '#7cf07c'], [2, -15, '#c8a8ff'], [-2, -17, '#ff8ad8']]) P(c, a, b, 2, 2); P(INK, 0, -24, 1, 4 + Math.round(Math.sin(t * 2) * 2)); P('#c8ccd2', -1, -20 + Math.round(Math.sin(t * 2) * 2), 3, 1); break;
+    case 'ballpit': { const X = x * 16, Y = y * 16 + 16, Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; Q(INK, 0, -32, 48, 32); Q('#3a8ad8', 1, -31, 46, 30); Q('#e8e0cc', 3, -29, 42, 24);
+      for (let k = 0; k < 60; k++) Q(['#e8413a', '#f2c94c', '#3a8ad8', '#7cf07c', '#ff8ad8'][k % 5], 4 + Math.floor(hash(k, 3) * 39), -28 + Math.floor(hash(k, 7) * 21), 2, 2); break }
+    case 'castle': { const X = x * 16, Y = y * 16 + 16, Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; g.fillStyle = 'rgba(20,16,10,.25)'; g.fillRect(X + 2, Y - 4, 30, 5);
+      Q(INK, 2, -30, 28, 28); Q('#c8ccd2', 3, -29, 26, 26); for (const a of [2, 12, 22]) { Q(INK, a, -38, 8, 10); Q('#e8e0cc', a + 1, -37, 6, 8); Q('#e8413a', a + 2, -42, 4, 5) } Q(INK, 12, -14, 8, 12); Q('#5a3a22', 13, -13, 6, 11); break }
+    case 'concess': { const X = x * 16, Y = y * 16 + 16, Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; Q(INK, 0, -16, 48, 16); Q('#e8413a', 1, -15, 46, 14); for (let k = 0; k < 6; k++) Q('#f4efe4', 2 + k * 8, -15, 4, 14); Q(INK, 2, -32, 44, 13); Q('#2a1a3a', 3, -31, 42, 11); g.fillStyle = '#ffe86a'; g.font = 'bold 7px monospace'; g.textAlign = 'center'; g.fillText('SNACKS', X + 24, Y - 23); break }
+    case 'popcorn': shadow(6); P(INK, -6, -24, 12, 24); P('#e8413a', -5, -23, 10, 22); P('#d8f0ff', -4, -21, 8, 9); for (let k = 0; k < 8; k++) P('#ffe8a0', -4 + Math.floor(hash(k, x) * 7), -16 + Math.floor(hash(x, k) * 3), 2, 2); break;
+    case 'hoop': P(INK, -1, -30, 3, 30); P('#c8ccd2', 0, -29, 1, 28); P(INK, -8, -40, 16, 11); P('#f4efe4', -7, -39, 14, 9); P('#e8413a', -3, -37, 6, 5); P('#f4efe4', -2, -36, 4, 3); P('#e8913a', -4, -30, 8, 1); P('rgba(240,240,240,.6)', -3, -29, 6, 4); break;
+    case 'tread': shadow(7); P(INK, -7, -10, 14, 10); P('#3a3a44', -6, -9, 12, 8); for (let k = 0; k < 4; k++) P('#5a5e68', -6, -8 + k * 2, 12, 1); P(INK, -6, -20, 2, 11); P(INK, 4, -20, 2, 11); P(INK, -6, -21, 12, 3); P('#3a8ad8', -5, -20, 10, 1); break;
+    case 'kayak': { const X = x * 16, Y = y * 16 + 16; g.fillStyle = INK; g.beginPath(); g.ellipse(X + 16, Y - 8, 16, 5, 0, 0, 7); g.fill(); g.fillStyle = '#e8913a'; g.beginPath(); g.ellipse(X + 16, Y - 8, 15, 4, 0, 0, 7); g.fill(); g.fillStyle = INK; g.fillRect(X + 13, Y - 10, 6, 4); g.fillStyle = '#c8ccd2'; g.fillRect(X + 2, Y - 14, 28, 1); break }
+    case 'conv': { const X = x * 16, Y = y * 16 + 16, Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; Q(INK, 0, -12, 64, 10); Q('#3a3a44', 1, -11, 62, 8); for (let k = 0; k < 16; k++) Q('#5a5e68', 1 + ((k * 4 + Math.floor(R.power ? t * 12 : 0)) % 62), -11, 1, 8);
+      for (const a of [6, 30, 48]) { Q(INK, a, -20, 10, 9); Q('#c8a070', a + 1, -19, 8, 7); Q('#8a6a4a', a + 1, -16, 8, 1) } Q(INK, 2, -2, 2, 2); Q(INK, 60, -2, 2, 2); break }
+    case 'pallet': shadow(7); P(INK, -7, -5, 14, 5); P('#b88a58', -6, -4, 12, 1); P('#b88a58', -6, -2, 12, 1); break;
+    case 'boxes': shadow(7); P(INK, -7, -12, 9, 12); P('#c8a070', -6, -11, 7, 10); P('#8a6a4a', -6, -7, 7, 1); P(INK, -1, -18, 8, 8); P('#d8b080', 0, -17, 6, 6); P('#a07a50', 0, -14, 6, 1); break;
+    case 'escal': { const X = x * 16, Y = y * 16 + 16, Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; g.fillStyle = 'rgba(20,16,10,.3)'; g.fillRect(X + 2, Y - 46, 30, 46);
+      Q(INK, 0, -48, 32, 48); Q('#8a909c', 1, -47, 30, 46); Q('#3a3a44', 4, -45, 24, 42); for (let k = 0; k < 10; k++) Q('#6a6e78', 5, -44 + ((k * 4 + Math.floor(R.power ? t * 8 : 0)) % 40), 22, 1); Q('#2a1e18', 1, -47, 3, 46); Q('#2a1e18', 28, -47, 3, 46); break }
+    case 'dir': shadow(6); P(INK, -7, -28, 14, 22); P('#3a8ad8', -6, -27, 12, 20); P('#f4efe4', -5, -26, 10, 3); for (const [a, b, c] of [[-5, -21, '#e8413a'], [0, -21, '#f2c94c'], [-5, -16, '#7cf07c'], [0, -16, '#c8a8ff']]) P(c, a, b, 4, 4); P(INK, -2, -6, 4, 6); break;
+    case 'cart': { const fl = (x * 3 + y) % 2; shadow(6); P(INK, -6, -11, 12, 8); P('#c8ccd2', -5, -10, 10, 6); for (let k = 0; k < 3; k++) P('#8a909c', -4 + k * 3, -10, 1, 6); P(INK, fl ? 5 : -7, -14, 2, 4); P(INK, -5, -3, 2, 2); P(INK, 3, -3, 2, 2); break }
     case 'monitor': shadow(7); P(INK, -7, -16, 14, 16); P('#3a3e48', -6, -15, 12, 14); for (const [a, b] of [[-5, -14], [1, -14], [-5, -8], [1, -8]]) P(R.power ? (Math.sin(t * 7 + a + b + x) > .7 ? '#c8ffc8' : '#5a8a6a') : '#1a1a20', a, b, 4, 4); break;
   }
 }

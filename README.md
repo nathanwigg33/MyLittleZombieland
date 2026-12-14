@@ -47,7 +47,8 @@ Tap **Town Rounds**, then pick **Driftwood Bay**: a seaside town where a river r
 
 ## Dead Mall (third Town Rounds map)
 Tap **Town Rounds**, then pick **Dead Mall**: an abandoned shopping mall about 3 times the size of the other maps (90 × 64 tiles).
-- **Eight areas:** the Food Court (start), the Grand Atrium, the Department Store, Arcade, Toy Store, Cinema, Sports Shop and Loading Dock, joined by security shutters you buy open (750–1250).
+- **Eight areas:** the Food Court (start), the Grand Atrium, the Department Store, Arcade, Toy Store, Cinema, Sports Shop and Loading Dock, joined by security shutters you buy open (750–1250). The outer shops connect in a full ring around the atrium (Department Store ↔ Arcade and Toy Store ↔ Cinema too), so you can run big loops.
+- **Lots to weave around:** escalators, a perfume counter, fitting rooms, air hockey, a claw machine, a ball pit, a toy castle, a snack bar, a basketball hoop, treadmills, a conveyor belt, shopping carts, shop windows along the atrium and mess all over the floors.
 - **Zombies** break in through the boarded glass doors on the outside walls, and drop out of the ceiling vents inside.
 - **The Mall Express:** a little train that runs a loop around the atrium with four stops. Ring it at a stop to call it, or ride to the next stop (250). It runs over any zombie on the track.
 - **Three traps** in the corridors, each with a switch at both ends (they need the power on): the **Turnstile Zapper** (Atrium ↔ Food Court, 750), the **Popcorn Furnace** (Atrium ↔ Cinema, 1000) and the **Revolving Blades** (Atrium ↔ Department Store, 750).

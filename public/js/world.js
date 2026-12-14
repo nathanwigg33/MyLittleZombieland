@@ -198,7 +198,7 @@ function drawObject(g, o, x, y, t) {
   const sh = o.shake ? Math.round(Math.sin(t * 60) * o.shake * 6) : 0;
   const spr = (s, dy = 0, dx = 0) => g.drawImage(s, Math.round(cx - s.width / 2 + sh + dx), Math.round(by - s.height + dy));
   const shadow = (w, dy = -2) => { g.fillStyle = 'rgba(30,20,10,.22)'; g.beginPath(); g.ellipse(cx, by + dy, w, Math.max(2, w * .38), 0, 0, 7); g.fill() };
-  if (GM === 'rounds' && R && MAPS[R.map] && MAPS[R.map].drawObj && MAPS[R.map].drawObj(g, o, x, y, t)) return;
+  if (GM === 'rounds' && R && MAPS[R.map] && MAPS[R.map].drawObj && MAPS[R.map].drawObj(g, o, x, y, t)) { if (o.shake) o.shake = Math.max(0, o.shake - 1 / 60); return }
   switch (o.t) {
     case 'oak': case 'olive': shadow(10, -1); spr(treeSprite(o, t, x, y), 3); break;
     case 'wild': { const s = treeSprite(o, t, x, y); shadow(10, -1); g.drawImage(s, Math.round(cx - s.width / 2 + (hash(x, y) - .5) * 6), Math.round(by - s.height + 3 + (hash(y, x) - .5) * 4)); break }

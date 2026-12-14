@@ -46,19 +46,19 @@ Tap **Town Rounds**, then pick **Driftwood Bay**: a seaside town where a river r
 </details>
 
 ## Dead Mall (third Town Rounds map)
-Tap **Town Rounds**, then pick **Dead Mall**: an abandoned shopping mall about 3 times the size of the other maps (90 × 64 tiles).
-- **Eight areas:** the Food Court (start), the Grand Atrium, the Department Store, Arcade, Toy Store, Cinema, Sports Shop and Loading Dock, joined by security shutters you buy open (750–1250). The outer shops connect in a full ring around the atrium (Department Store ↔ Arcade and Toy Store ↔ Cinema too), so you can run big loops.
-- **Lots to weave around:** escalators, a perfume counter, fitting rooms, air hockey, a claw machine, a ball pit, a toy castle, a snack bar, a basketball hoop, treadmills, a conveyor belt, shopping carts, shop windows along the atrium and mess all over the floors.
+Tap **Town Rounds**, then pick **Dead Mall**: an abandoned shopping mall about 3 times the size of the other maps (90 × 64 tiles), seen from above with rooftops between the shops.
+- **Shaped rooms:** a round Grand Rotunda with a fountain and clock tower, a half-moon Food Court (start) with six food stands, an L-shaped Department Store with cut corners, an octagon Arcade, a round Toy Store, a fan-shaped movie theater behind the Cinema lobby, a Sports Shop with a round basketball court, and the Loading Dock.
+- **Doors:** security shutters you buy open (750–1250). The outer shops connect in a ring around the rotunda, so you can run big loops.
 - **Zombies** break in through the boarded glass doors on the outside walls, and drop out of the ceiling vents inside.
-- **The Mall Express:** a little train that runs a loop around the atrium with four stops. Ring it at a stop to call it, or ride to the next stop (250). It runs over any zombie on the track.
-- **Three traps** in the corridors, each with a switch at both ends (they need the power on): the **Turnstile Zapper** (Atrium ↔ Food Court, 750), the **Popcorn Furnace** (Atrium ↔ Cinema, 1000) and the **Revolving Blades** (Atrium ↔ Department Store, 750).
+- **The Mall Express:** a little train on an oval track around the fountain with four stops. Call it to your stop, or ride to the next one (250). It runs over any zombie on the track.
+- **Three traps** in the corridors, each with a switch at both ends (they need the power on): the **Turnstile Zapper** (Rotunda ↔ Food Court, 750), the **Popcorn Furnace** (Rotunda ↔ Cinema, 1000) and the **Revolving Blades** (Rotunda ↔ Department Store, 750).
 - **The Mall Cop:** a big boss zombie in a security cap with lots of health. Insta-Kill and Kaboom don't work on him. He shows up in round 6 and every 4 rounds after that, and drops a Max Ammo (+500 points).
-- The power switch is at the back of the Cinema; the Upgrade Anvil is in the Toy Store.
+- The power switch is in the Cinema lobby; the Upgrade Anvil is in the Toy Store.
 - **Escape:** there is a hidden way out. No signs point to it.
 
 <details><summary>Spoiler: how to escape the mall</summary>
 
-1. Turn on the power. Then shoot the heads off the three mannequins (Department Store, Sports Shop, Toy Store). A clock starts chiming: the clock on the atrium fountain turns green.
+1. Turn on the power. Then shoot the heads off the three mannequins (Department Store, Sports Shop, Toy Store). A clock starts chiming: the clock on the rotunda fountain turns green.
 2. The prize counter in the Arcade opens. Run over 20 zombies with the Mall Express to earn 20 tickets, then trade them for the **Security Keycard**.
 3. Use the keycard on the locked Security Office door in the Loading Dock. The **Truck Keys** are inside.
 4. Start the next round: a Mall Cop with a car battery on his back comes for you. He drops the **Truck Battery**.

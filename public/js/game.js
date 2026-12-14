@@ -193,7 +193,7 @@ function hit(tool, act) {
   if (tool === 'bat') {
     const zs = zombiesInReach(), dmg = GM === 'rounds' ? (state.inv[0] && state.inv[0].id === 'machete' ? 10 + R.round * 1.5 : 3 + Math.floor(R.round / 3)) : ITEMS[selItem() ? selItem().id : 'bat'].dmg || 1;
     if (zs.length) { for (const z of zs) hurtZombie(z, dmg, true); return }
-    if (GM === 'rounds') { if (R.map === 'bay' && bayDig()) return; sfx.miss(); return }
+    if (GM === 'rounds') { if (R.map === 'bay' && bayDig()) return; if (curMap() && curMap().melee && curMap().melee()) return; sfx.miss(); return }
     const [dx, dy] = faceVec(), [fx, fy] = facingCell(); const cells = [[fx, fy], [fx + dy, fy + dx], [fx - dy, fy - dx]];
     const t = findTarget('bat'); if (t) cells.push([t.x, t.y]);
     const seen = new Set(); let any = false;
@@ -491,9 +491,9 @@ function hitWall(x, y, o) {
   else if (o.hp === Math.floor(OBJ[o.t].wall * .5) && (!hitWall.w2 || GT - hitWall.w2 > 10)) { hitWall.w2 = GT; toast('Your fence is cracking! Fix it with wood.') }
 }
 function hurtZombie(z, dmg, melee) {
-  if (z.dead) return; if (GM === 'rounds') { if (R.insta > 0 && !z.captain) dmg = z.hp; rOnHit(z, dmg, melee) }
+  if (z.dead) return; if (GM === 'rounds') { if (R.insta > 0 && !z.captain && !z.boss) dmg = z.hp; rOnHit(z, dmg, melee) }
   const quiet = GM === 'rounds' && R.quietHit;
-  z.hp -= dmg; z.flash = .18; if (quiet) z.flash = .06; else z.stun = z.run ? .1 : .15; const d = Math.hypot(z.x - player.x, z.y - player.y) || 1; if (!quiet) { z.kx = (z.x - player.x) / d * .2; z.ky = (z.y - player.y) / d * .2 }
+  z.hp -= dmg; z.flash = .18; if (quiet) z.flash = .06; else z.stun = z.boss ? 0 : z.run ? .1 : .15; const d = Math.hypot(z.x - player.x, z.y - player.y) || 1; if (!quiet) { z.kx = (z.x - player.x) / d * .2; z.ky = (z.y - player.y) / d * .2 }
   if (z.kind === 'roam') z.st = 'chase'; if (!quiet) { sfx.bonk(); chips(z.x, z.y - .4, '#8fd06a', 5); shake(.12) }
   if (!quiet) floats.push({ x: z.x, y: z.y - 1.4, t: 0, txt: '-' + Math.max(1, Math.round(dmg)) });
   if (z.hp <= 0) {
@@ -512,7 +512,7 @@ function hurtPlayer(z) {
 function poof(x, y) { for (let k = 0; k < 14; k++) parts.push({ x: x + rnd(-.3, .3), y, z: rnd(.2, 1), vx: rnd(-1, 1), vy: rnd(-.4, .4), vz: rnd(.5, 2), col: pick(['#a8d88a', '#7cbf5a', '#d8f0c0', '#5a8a4a']), life: rnd(.4, .9), smoke: 1 }) }
 function drawZombie(g, z) {
   const fx = z.x * 16, fy = z.y * 16, alpha = z.dead ? clamp(z.fade, 0, 1) : z.spawn > 0 ? 1 - z.spawn / .8 : 1;
-  g.globalAlpha = alpha;
+  g.globalAlpha = alpha; if (z.big) { g.save(); g.translate(fx, fy); g.scale(z.big, z.big); g.translate(-fx, -fy) }
   g.fillStyle = 'rgba(30,20,10,.25)'; g.beginPath(); g.ellipse(fx, fy, 5, 2, 0, 0, 7); g.fill();
   const fr = (z.run ? ZFRR : ZFR)[z.v]; let anim, i;
   const ln = z.lunge ? Math.sin(z.lunge / .3 * Math.PI) * 3 : 0, [ldx, ldy] = { s: [0, 1], n: [0, -1], l: [-1, 0], r: [1, 0] }[z.dir];
@@ -522,13 +522,14 @@ function drawZombie(g, z) {
   const frames = fr[anim], c = frames[((i % frames.length) + frames.length) % frames.length];
   const m = ATMETA.char, a = m.anims[anim], dx = m.feetX - a.ox, dy = m.feetY - a.oy, X = Math.round(fx + ldx * ln + wob), Y = Math.round(fy + ldy * ln + sp);
   if (sp) { g.save(); g.beginPath(); g.rect(X - 20, Y - 40, 40, 40); g.clip() }
-  const img = z.flash > 0 ? whiteOf(c) : z.captain ? capOf(c) : z.slow > 0 ? (frostC.get(c) || (frostC.set(c, tintCanvas(c, [.6, .8, 1.3], [20, 40, 70])), frostC.get(c))) : c;
+  const img = z.flash > 0 ? whiteOf(c) : z.captain ? capOf(c) : z.boss ? bossOf(c) : z.slow > 0 ? (frostC.get(c) || (frostC.set(c, tintCanvas(c, [.6, .8, 1.3], [20, 40, 70])), frostC.get(c))) : c;
   if (flip) { g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(img, -dx, Y - dy); g.restore() } else g.drawImage(img, X - dx, Y - dy);
-  if (z.captain) drawCapHat(g, X, Y);
+  if (z.captain) drawCapHat(g, X, Y); if (z.boss && typeof drawBossGear === 'function') drawBossGear(g, z, X, Y);
   if (sp) g.restore();
   // little glowing eyes at night
   if (!z.dead && dayLight()[0] > .4 && z.dir !== 'n') { g.fillStyle = '#e8ff7a'; const ex = z.dir === 's' ? [X - 2, X + 1] : z.dir === 'l' ? [X - 3] : [X + 2]; for (const e of ex) g.fillRect(e, Y - 13, 1, 1) }
   if (!z.dead && z.hp < z.max) { const w = 12, x0 = Math.round(fx - w / 2), y0 = Math.round(fy - 24); g.fillStyle = INK; g.fillRect(x0 - 1, y0 - 1, w + 2, 4); g.fillStyle = '#5a2020'; g.fillRect(x0, y0, w, 2); g.fillStyle = '#ef5a3c'; g.fillRect(x0, y0, Math.round(w * z.hp / z.max), 2) }
+  if (z.big) g.restore();
   g.globalAlpha = 1;
 }
 
@@ -818,7 +819,7 @@ function render() {
   if (!World.ground) return;
   bx.translate(-cx, -cy); bx2.translate(-cx, -cy);
   const x0 = Math.floor(cx / 16) - 1, y0 = Math.floor(cy / 16) - 1, x1 = Math.ceil((cx + bw) / 16) + 1, y1 = Math.ceil((cy + bh) / 16) + 2;
-  drawTerrain(bx, x0, y0, x1, y1, GT); drawSoil(bx, x0, y0, x1, y1);
+  const MMap = curMap(); if (MMap && MMap.drawGround) MMap.drawGround(bx, x0, y0, x1, y1, GT); else { drawTerrain(bx, x0, y0, x1, y1, GT); drawSoil(bx, x0, y0, x1, y1) }
   if (GM === 'rounds' && R && R.map === 'bay') bayDrawGround(bx, x0, y0, x1, y1, GT);
   const showPlayer = player && mode === 'play';
   if (showPlayer && !player.act && !dlgOpen && GM !== 'rounds') {
@@ -867,6 +868,7 @@ function render() {
     const lamp = (wx, wy, r, a) => { const sx = wx * 16 - cx, sy = wy * 16 - cy; const gr = lx.createRadialGradient(sx, sy, 2, sx, sy, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = gr; lx.fillRect(sx - r, sy - r, r * 2, r * 2) };
     for (let y = Math.max(0, y0 - 5); y <= Math.min(H - 1, y1 + 5); y++) for (let x = Math.max(0, x0 - 5); x <= Math.min(W - 1, x1 + 5); x++) { const o = World.objs[idx(x, y)]; if (!o) continue; if (o.t === 'campfire') lamp(x + .5, y + .2, 46 + Math.sin(GT * 7) * 3, .92); else if (o.t === 'torch') lamp(x + .5, y - .6, (GM === 'rounds' ? 56 : 38) + Math.sin(GT * 6 + x) * 2, .88); else if (o.t === 'perk' && (R.power || o.k === 'second')) lamp(x + .5, y - .4, 26, .8); else if (o.t === 'box') lamp(x + .5, y - .5, 30, .7); else if (o.t === 'rwall' && o.buy) lamp(x + .5, y - .2, 26, .8); else if (o.t === 'pap' && R.power) lamp(x + .5, y - .4, 34, .85); else if (o.t === 'slamp' && lampOn(x, y)) lamp(x + .5, y - .9, 62, .92); else if (o.t === 'bld' && GM === 'rounds' && lampOn(x + 2, y)) lamp(x + o.w / 2, y - .3, 30 + o.w * 4, .45) }
     if (GM === 'rounds' && R && R.map === 'bay') bayLights(lamp, lx, cx, cy);
+    if (MMap && MMap.lights) MMap.lights(lamp, x0, y0, x1, y1);
     if (showPlayer) lamp(player.x, player.y - .5, GM === 'rounds' ? 44 : 30, GM === 'rounds' ? .7 : .5);
     ctx.drawImage(light, -ox, -oy, bw * SC, bh * SC);
     if (dark > .3) { ctx.globalCompositeOperation = 'lighter'; for (let k = 0; k < 10; k++) { const fx = (hash(k, 1) * W * 16 + Math.sin(GT * .4 + k) * 20 - cxf) * SC, fy = (hash(k, 2) * H * 16 + Math.cos(GT * .3 + k) * 14 - cyf) * SC; if (fx < 0 || fy < 0 || fx > cv.width || fy > cv.height) continue; ctx.fillStyle = `rgba(200,255,150,${.4 + .4 * Math.sin(GT * 3 + k * 2)})`; ctx.fillRect(Math.round(fx), Math.round(fy), SC, SC) } ctx.globalCompositeOperation = 'source-over' }

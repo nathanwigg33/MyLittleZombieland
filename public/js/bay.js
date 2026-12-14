@@ -69,7 +69,7 @@ function genBay() {
   // ---- things to buy ----
   put(3, 21, { t: 'rwall', buy: 'pistol' }); put(22, 21, { t: 'rwall', buy: 'shotgun' }); put(10, 13, { t: 'rwall', buy: 'smg' }); put(34, 16, { t: 'rwall', buy: 'rifle' });
   put(11, 17, { t: 'perk', k: 'second' }); put(24, 4, { t: 'perk', k: 'quick' }); put(44, 22, { t: 'perk', k: 'tough' }); put(43, 35, { t: 'perk', k: 'fizz' });
-  put(44, 11, { t: 'pap' });
+  put(44, 11, { t: 'pap' }); R.papAt = [44.5, 11.4];
   R.boxSpots = [[25, 11], [36, 3], [36, 23], [37, 35]]; R.boxAt = ri(0, 2); placeBox();
   put(12, 28, { t: 'trap' }); put(8, 36, { t: 'trap' }); R.trapCells = []; for (let y = 30; y <= 34; y++) for (const x of [10, 11]) R.trapCells.push([x, y]);
   put(14, 36, { t: 'boat' });

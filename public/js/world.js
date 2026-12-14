@@ -1,6 +1,7 @@
 // My Little Zombieland — the homestead map: ground, objects, terrain and object drawing.
 'use strict';
-const W = 48, H = 40;
+let W = 48, H = 40;   // the map size (Town Rounds maps can be bigger)
+function setMapSize(w, h) { W = w; H = h }
 const WATER = 0, DIRT = 1, GRASS = 2;
 const idx = (x, y) => y * W + x, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 // object types: tool = what clears it, hp = hits, solid = blocks walking, wall = zombies have to break it
@@ -197,6 +198,7 @@ function drawObject(g, o, x, y, t) {
   const sh = o.shake ? Math.round(Math.sin(t * 60) * o.shake * 6) : 0;
   const spr = (s, dy = 0, dx = 0) => g.drawImage(s, Math.round(cx - s.width / 2 + sh + dx), Math.round(by - s.height + dy));
   const shadow = (w, dy = -2) => { g.fillStyle = 'rgba(30,20,10,.22)'; g.beginPath(); g.ellipse(cx, by + dy, w, Math.max(2, w * .38), 0, 0, 7); g.fill() };
+  if (GM === 'rounds' && R && MAPS[R.map] && MAPS[R.map].drawObj && MAPS[R.map].drawObj(g, o, x, y, t)) return;
   switch (o.t) {
     case 'oak': case 'olive': shadow(10, -1); spr(treeSprite(o, t, x, y), 3); break;
     case 'wild': { const s = treeSprite(o, t, x, y); shadow(10, -1); g.drawImage(s, Math.round(cx - s.width / 2 + (hash(x, y) - .5) * 6), Math.round(by - s.height + 3 + (hash(y, x) - .5) * 4)); break }

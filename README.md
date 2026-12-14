@@ -45,6 +45,25 @@ Tap **Town Rounds**, then pick **Driftwood Bay**: a seaside town where a river r
 6. Fix the boat at the end of the pier, hold out for 90 seconds, then get in.
 </details>
 
+## Dead Mall (third Town Rounds map)
+Tap **Town Rounds**, then pick **Dead Mall**: an abandoned shopping mall about 3 times the size of the other maps (90 × 64 tiles).
+- **Eight areas:** the Food Court (start), the Grand Atrium, the Department Store, Arcade, Toy Store, Cinema, Sports Shop and Loading Dock, joined by security shutters you buy open (750–1250).
+- **Zombies** break in through the boarded glass doors on the outside walls, and drop out of the ceiling vents inside.
+- **The Mall Express:** a little train that runs a loop around the atrium with four stops. Ring it at a stop to call it, or ride to the next stop (250). It runs over any zombie on the track.
+- **Three traps** in the corridors, each with a switch at both ends (they need the power on): the **Turnstile Zapper** (Atrium ↔ Food Court, 750), the **Popcorn Furnace** (Atrium ↔ Cinema, 1000) and the **Revolving Blades** (Atrium ↔ Department Store, 750).
+- **The Mall Cop:** a big boss zombie in a security cap with lots of health. Insta-Kill and Kaboom don't work on him. He shows up in round 6 and every 4 rounds after that, and drops a Max Ammo (+500 points).
+- The power switch is at the back of the Cinema; the Upgrade Anvil is in the Toy Store.
+- **Escape:** there is a hidden way out. No signs point to it.
+
+<details><summary>Spoiler: how to escape the mall</summary>
+
+1. Turn on the power. Then shoot the heads off the three mannequins (Department Store, Sports Shop, Toy Store). A clock starts chiming: the clock on the atrium fountain turns green.
+2. The prize counter in the Arcade opens. Run over 20 zombies with the Mall Express to earn 20 tickets, then trade them for the **Security Keycard**.
+3. Use the keycard on the locked Security Office door in the Loading Dock. The **Truck Keys** are inside.
+4. Start the next round: a Mall Cop with a car battery on his back comes for you. He drops the **Truck Battery**.
+5. Start the delivery truck in the Loading Dock, hold out for 90 seconds while the dock door opens, then get in.
+</details>
+
 ## Shooting Range (third mode)
 Pick **Shooting Range** on the title screen to try every weapon. All 21 weapons hang on a gun rack along the back wall and are free to take; the Upgrade Anvil is free too and cycles a gun through level 2, level 3 and back. Spare ammo never runs out. Fifteen practice zombies stand in lanes at different distances and pop back up 1.5 seconds after you drop them. The big red button sends a wave of 10 real zombies that chase you (each wave is tougher than the last), and nothing can hurt you here.
 

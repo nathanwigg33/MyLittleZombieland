@@ -340,8 +340,9 @@ function addPoints(n, x, y) { n *= R.dbl > 0 ? 2 : 1; R.points += n; R.earned +=
 function spend(cost) { if (R.points < cost) { toast(`You need ${cost} points.`); sfx.no(); return false } R.points -= cost; sfx.buy(); hudSig = ''; return true }
 
 // ---------- rounds ----------
-const roundCount = r => r <= 5 ? [6, 9, 14, 20, 26][r - 1] : Math.min(26 + (r - 5) * 8, 130);
-const zHp = r => r < 10 ? 3 + Math.round(r * 2.4) : 25 + Math.round((r - 9) * 3);   // grows steadily after round 9 (it used to grow 12% a round, which got too spongy)
+const roundCount = r => r <= 5 ? [6, 9, 14, 20, 26][r - 1] : Math.min(26 + (r - 5) * 5, 80);
+// zombie health: grows a little each round, then stops at 20 (like CoD, the challenge later on is numbers and speed, not bullet sponges)
+const ZHP_MAX = 20, zHp = r => Math.min(ZHP_MAX, 3 + Math.round(r * 1.6));
 function nextRound() {
   R.round++; R.phase = 'active'; if (R.map === 'bay') bayNextRound(); R.toSpawn = roundCount(R.round); R.spawned = 0; R.killed = 0; R.t = 1; R.drops = 0;
   hudSig = ''; sfx.roundStart(); const el = $('#rRound'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
@@ -587,7 +588,7 @@ function rebuild(t) {
 }
 function powerUp(k) {
   banner(POWERUPS[k]); sfx.powerup();
-  if (k === 'ammo') for (const s of state.inv) if (s && GUNS[s.id]) { s.res = GUNS[s.id].res; s.mag = GUNS[s.id].mag }
+  if (k === 'ammo') for (const s of state.inv) if (s && GUNS[s.id]) { s.res = gRes(s); s.mag = gMag(s) }
   if (k === 'insta') R.insta = 20;
   if (k === 'double') R.dbl = 20;
   if (k === 'nuke') { shake(.5); for (const z of zombies) if (!z.dead && z.spawn <= 0 && !z.captain) { z.dead = 1; z.fade = 1; poof(z.x, z.y); R.kills++ } addPoints(400) }

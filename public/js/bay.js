@@ -14,7 +14,9 @@ function bayZone(x, y) { if (y >= 31 && x >= 34) return 'island'; if (x < rivMid
 const isWet = (x, y) => !inb(x, y) || World.ground[idx(x, y)] === WATER;
 const DIG = [[3, 29], [44, 28], [42, 36]];             // where the Captain's Key might be buried
 const BOTTLES = [[30, 12], [21, 2], [7, 32]];          // three message bottles (they only show up once the power is on)
-const LH = [42, 18 * 16 + 16 - 78];                    // lighthouse lamp: tile x, pixel y
+const LH = [42, 18 * 16 + 16 - 78];
+// fishing nets around the pier: zombies can't swim inside them, so the only way to the end of the pier is down the pier, through the zap trap
+const inNet = (x, y) => x >= 6 && x <= 15 && y >= 30;                    // lighthouse lamp: tile x, pixel y
 
 function genBay() {
   makeBayArt();
@@ -69,7 +71,7 @@ function genBay() {
   put(11, 17, { t: 'perk', k: 'second' }); put(24, 4, { t: 'perk', k: 'quick' }); put(44, 22, { t: 'perk', k: 'tough' }); put(43, 35, { t: 'perk', k: 'fizz' });
   put(44, 11, { t: 'pap' });
   R.boxSpots = [[25, 11], [36, 3], [36, 23], [37, 35]]; R.boxAt = ri(0, 2); placeBox();
-  put(12, 28, { t: 'trap' }); R.trapCells = []; for (let y = 30; y <= 34; y++) for (const x of [10, 11]) R.trapCells.push([x, y]);
+  put(12, 28, { t: 'trap' }); put(8, 36, { t: 'trap' }); R.trapCells = []; for (let y = 30; y <= 34; y++) for (const x of [10, 11]) R.trapCells.push([x, y]);
   put(14, 36, { t: 'boat' });
   R.fuelSpots = [[8, 8], [22, 9], [6, 27], [19, 27], [36, 27], [43, 24], [35, 2]]; for (const [x, y] of R.fuelSpots) put(x, y, { t: 'fuel' });
   // ---- hand-placed clutter beside houses, stalls and the wreck ----
@@ -89,7 +91,7 @@ function genBay() {
   // ---- where zombies come from: water right next to each area ----
   R.spawns = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (g[idx(x, y)] !== WATER || o[idx(x, y)] || (y === 6 && x >= 31 && x <= 33)) continue; let zone = null;
+    if (g[idx(x, y)] !== WATER || o[idx(x, y)] || inNet(x, y) || (y === 6 && x >= 31 && x <= 33)) continue; let zone = null;
     for (let r = 1; r <= 2 && !zone; r++) for (let dy = -r; dy <= r && !zone; dy++) for (let dx = -r; dx <= r; dx++) { const a = x + dx, b = y + dy; if (!inb(a, b) || isWet(a, b) || g[idx(a, b)] === DOCK) continue; const q = o[idx(a, b)]; if (q && q.t === 'wild') continue; zone = bayZone(a, b); break }
     if (zone) R.spawns.push([x, y, zone]);
   }
@@ -134,7 +136,7 @@ function bSpawnZombie(captain) {
   if (GM === 'rounds' && R && R.map === 'bay' && inb(x, y)) {
     const q = this.objs[idx(x, y)], gr = this.ground[idx(x, y)];
     if (q && q.t === 'bridge') { const down = q.id === 'draw' ? R.drawDown : R.ropeFixed; return down ? false : !this.zm }
-    if (gr === WATER && !q) return !this.zm;
+    if (gr === WATER && !q) return !this.zm || inNet(x, y);
     if (gr === DOCK && !q) return false;
   }
   return s0.call(this, x, y);
@@ -143,7 +145,7 @@ function bSpawnZombie(captain) {
   if (GM === 'rounds' && R && R.map === 'bay' && inb(x, y)) {
     const q = World.objs[idx(x, y)], gr = World.ground[idx(x, y)];
     if (q && q.t === 'bridge') { const down = q.id === 'draw' ? R.drawDown : R.ropeFixed; return down ? 1 : 2.5 }
-    if (gr === WATER && !q) return 2.5;
+    if (gr === WATER && !q) return inNet(x, y) ? Infinity : 2.5;
   }
   return c0(x, y);
 } }
@@ -201,7 +203,7 @@ function bayTargetAt(o, x, y) {
   if (o.t === 'bell') { if (rf.moving) return { kind: 'info', label: 'The raft is on its way…' }; if (rf.at === o.side) return { kind: 'bay_ride', o, x, y, label: 'Ride the raft across the river', cost: 250 }; return { kind: 'bay_call', o, x, y, label: 'Ring the bell to call the raft' } }
   if (o.t === 'lever') { if (!R.drawDown && R.drawT <= 0) return { kind: 'bay_lower', o, x, y, label: 'Lower the drawbridge', cost: 1000 }; if (R.drawT > 0) return { kind: 'info', label: `The drawbridge is up (${Math.ceil(R.drawT)}s)` }; return { kind: 'bay_raise', o, x, y, label: 'Raise the drawbridge for 25s', cost: 500 } }
   if (o.t === 'rope') { if (R.ropeFixed) return null; return { kind: 'bay_rope', o, x, y, label: 'Fix the rope bridge', cost: 1500 } }
-  if (o.t === 'trap') { if (!R.power) return { kind: 'info', label: 'Zap trap — needs the power on' }; if (R.trapT > 0) return { kind: 'info', label: 'The trap is on!' }; if (R.trapCD > 0) return { kind: 'info', label: `Zap trap recharging (${Math.ceil(R.trapCD)}s)` }; return { kind: 'bay_trap', o, x, y, label: 'Zap trap: electrify the pier for 20s', cost: 1000 } }
+  if (o.t === 'trap') { if (!R.power) return { kind: 'info', label: 'Zap trap — needs the power on' }; if (R.trapT > 0) return { kind: 'info', label: 'The trap is on!' }; if (R.trapCD > 0) return { kind: 'info', label: `Zap trap recharging (${Math.ceil(R.trapCD)}s)` }; return { kind: 'bay_trap', o, x, y, label: 'Zap trap: electrify the pier for 20s', cost: 750 } }
   if (o.t === 'shed') { if (R.ee.shed) return null; if (!R.ee.key) return { kind: 'info', label: 'The boathouse is locked.' }; return { kind: 'bay_shed', o, x, y, label: 'Unlock the boathouse with the Captain’s Key' } }
   if (o.t === 'bpart') return { kind: 'bay_part', o, x, y, label: `Take the ${PARTS[o.k]}` };
   if (o.t === 'boat') { const n = Object.keys(R.parts).length;
@@ -224,7 +226,7 @@ function bayAct(t) {
     return;
   }
   if (t.kind === 'bay_rope') { if (!spend(1500)) return; R.ropeFixed = true; FF.dirty = 1; sfx.build(); banner('Rope bridge fixed'); return }
-  if (t.kind === 'bay_trap') { if (!spend(1000)) return; R.trapT = 20; R.trapCD = 60; sfx.power(); banner('ZAP!'); return }
+  if (t.kind === 'bay_trap') { if (!spend(1000)) return; R.trapT = 20; R.trapCD = 45; sfx.power(); banner('ZAP!'); return }
   if (t.kind === 'bay_shed') { R.ee.shed = true; sfx.clang(); sfx.crash(); World.place(42, 7, { t: 'bpart', k: 'engine' }); toast('The boathouse door creaks open. Something rolls out…'); return }
   if (t.kind === 'bay_part') { R.parts[t.o.k] = 1; World.place(t.x, t.y, null); banner(PARTS[t.o.k]); sfx.powerup(); hudSig = ''; return }
   if (t.kind === 'bay_fix') { R.escape = { t: 90, ready: false }; banner('Hold out for 90 seconds!', true); sfx.roundStart(); if (R.phase === 'break') R.t = 0; return }
@@ -295,6 +297,10 @@ function bayDrawGround(g, x0, y0, x1, y1, t) {
       else { g.fillStyle = 'rgba(200,184,154,.7)'; g.fillRect(px + 2, py, 1, 5 + Math.round(Math.sin(t + y) * 2)); g.fillRect(px + 13, py, 1, 4) }
     }
   }
+  // the net floats: a rope of red and white buoys around the pier's water
+  for (const nx of [6, 15]) for (let y = 30; y < H; y++) { if (y < y0 - 1 || y > y1 + 1) continue; const px = nx * 16 + (nx === 6 ? 2 : 13), py = y * 16, bob = Math.round(Math.sin(t * 2 + y) * 1);
+    g.fillStyle = 'rgba(230,220,190,.75)'; g.fillRect(px, py, 1, 16); g.fillStyle = INK; g.fillRect(px - 2, py + 6 + bob, 5, 5); g.fillStyle = y % 2 ? '#e8413a' : '#f4efe4'; g.fillRect(px - 1, py + 7 + bob, 3, 3);
+    if (hash(nx, y) < .5) { g.fillStyle = 'rgba(230,220,190,.3)'; for (let k = 0; k < 16; k += 4) g.fillRect(nx === 6 ? px + 1 : px - 8, py + k, 8, 1) } }
   // little landings for the raft on each bank
   for (const bx of [30, 34]) { const px = bx === 30 ? 30 * 16 + 9 : 34 * 16 - 3, py = 6 * 16 + 2; g.fillStyle = '#3a2a1e'; g.fillRect(px, py, 10, 13); g.fillStyle = '#a8784a'; g.fillRect(px + 1, py + 1, 8, 11); g.fillStyle = '#6a4a2e'; g.fillRect(px + 1, py + 4, 8, 1); g.fillRect(px + 1, py + 8, 8, 1) }
   // the raft
@@ -374,7 +380,7 @@ function bayLabel(o) {
   if (o.t === 'bell') return ['Raft', R.raft.at === o.side && !R.raft.moving ? 250 : 'Call', 30];
   if (o.t === 'lever') return ['Drawbridge', R.drawDown ? 500 : R.drawT > 0 ? `${Math.ceil(R.drawT)}s` : 1000, 24];
   if (o.t === 'rope' && !R.ropeFixed && o.lab) return ['Rope bridge', 1500, 24];
-  if (o.t === 'trap') return ['Zap trap', R.power ? (R.trapCD > 0 ? `${Math.ceil(R.trapCD)}s` : 1000) : 'Power', 24, !R.power];
+  if (o.t === 'trap') return ['Zap trap', R.power ? (R.trapT > 0 ? 'ON' : R.trapCD > 0 ? `${Math.ceil(R.trapCD)}s` : 750) : 'Power', 24, !R.power];
   if (o.t === 'bpart') return [PARTS[o.k], 'Take', 24];
   if (o.t === 'boat' && R.escape) return ['Boat', R.escape.ready ? 'GO!' : `${Math.ceil(R.escape.t)}s`, 26];
   return null;

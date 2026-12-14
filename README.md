@@ -32,7 +32,7 @@ Tap **Town Rounds**, then pick **Driftwood Bay**: a seaside town where a river r
 - **Raft:** ring the bell to call it; ride it across the river between the two landings (250). It only ever runs that one crossing.
 - **Drawbridge:** lower it to reach the cliffs (1000). Raise it for 25 seconds (500) to make zombies swim.
 - **Rope bridge** to Gull Island (1500), or walk the sandbar at low tide. The tide turns every 3 rounds, and the sea washes you back to shore if you're still on the bar.
-- **Zap trap** on the pier (needs power), **fuel barrels** you can shoot (they chain-react), and the power switch at the lighthouse.
+- **Zap trap** on the pier (needs power, 750, lasts 20s, 45s to recharge). Fishing nets (the buoy lines) keep zombies from swimming near the pier, so stand at the end of the pier and every zombie has to walk down it, through the trap. There is a switch at both ends. Plus **fuel barrels** you can shoot (they chain-react), and the power switch at the lighthouse.
 - **Escape:** there is a hidden way off the map. No signs point to it.
 
 <details><summary>Spoiler: how to escape</summary>

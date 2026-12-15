@@ -532,6 +532,8 @@ function drawKillFx(g) {
   for (const r of KFX.rings) { const k = (GT - r.t0) / .35, rad = (r.big ? 16 : 11) * (.3 + k); g.strokeStyle = `rgba(255,255,235,${.9 * (1 - k)})`; g.lineWidth = 2.5 * (1 - k) + .5; g.beginPath(); g.ellipse(r.x * 16, r.y * 16, rad, rad * .75, 0, 0, 7); g.stroke();
     if (k < .5) { g.fillStyle = `rgba(255,255,220,${.6 * (1 - k * 2)})`; for (let q = 0; q < 6; q++) { const a = q * 1.047 + r.t0, l = rad * 1.3; g.fillRect(Math.round(r.x * 16 + Math.cos(a) * l) - 1, Math.round(r.y * 16 + Math.sin(a) * l * .75) - 1, 2, 2) } } }
 }
+const TOPC = new WeakMap();
+function spriteTop(c) { let t = TOPC.get(c); if (t !== undefined) return t; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; t = 0; outer: for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { t = y; break outer } TOPC.set(c, t); return t }
 function drawZombie(g, z) {
   const fx = z.x * 16, fy = z.y * 16, dying = z.dead && z.dvx !== undefined, dp = dying ? clamp(1 - z.fade, 0, 1) : 0, alpha = dying ? clamp(z.fade * 3, 0, 1) : z.dead ? clamp(z.fade, 0, 1) : z.spawn > 0 ? 1 - z.spawn / .8 : 1;
   g.globalAlpha = alpha; if (z.big) { g.save(); g.translate(fx, fy); g.scale(z.big, z.big); g.translate(-fx, -fy) }
@@ -546,8 +548,12 @@ function drawZombie(g, z) {
   if (sp) { g.save(); g.beginPath(); g.rect(X - 20, Y - 40, 40, 40); g.clip() }
   if (dying) { const fl = Math.min(1, dp * 1.6), hop = Math.sin(fl * Math.PI) * 10, ang = z.spin * Math.min(1, dp * 1.8) * 1.55, sy = dp > .6 ? 1 - (dp - .6) * .8 : 1; g.save(); g.translate(X + z.dvx * fl * 16, Y + z.dvy * fl * 8 - hop); g.rotate(ang); g.scale(1, sy); g.translate(-X, -Y) }
   const img = ((z.flash > 0 && !z.dead) || (dying && dp < .07)) ? whiteOf(c) : z.tf ? z.tf(c) : z.captain ? capOf(c) : z.boss ? bossOf(c) : z.slow > 0 ? (frostC.get(c) || (frostC.set(c, tintCanvas(c, [.6, .8, 1.3], [20, 40, 70])), frostC.get(c))) : c;
+  if (z.gear) z.ht = spriteTop(c) - dy;   // where the top of this zombie's head is, so hats sit on it
+  const flipped = fn => { if (flip) { g.save(); g.translate(X, 0); g.scale(-1, 1); g.translate(-X, 0); fn(); g.restore() } else fn() };
+  if (z.gearB) flipped(() => z.gearB(g, z, X, Y));
   if (flip) { g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(img, -dx, Y - dy); g.restore() } else g.drawImage(img, X - dx, Y - dy);
-  if (z.captain) drawCapHat(g, X, Y); if (z.gear) z.gear(g, z, X, Y); else if (z.boss && typeof drawBossGear === 'function') drawBossGear(g, z, X, Y);
+  if (z.captain) drawCapHat(g, X, Y); if (z.gear) flipped(() => z.gear(g, z, X, Y)); else if (z.boss && typeof drawBossGear === 'function') drawBossGear(g, z, X, Y);
+  if (z.gearF) flipped(() => z.gearF(g, z, X, Y));
   if (dying) g.restore();
   if (sp) g.restore();
   // little glowing eyes at night

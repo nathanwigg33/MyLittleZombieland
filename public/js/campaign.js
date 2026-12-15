@@ -1,6 +1,7 @@
 // My Little Zombieland — CAMPAIGN: 50 levels that get harder, with a shop between levels.
 // You keep the coins you earn even when you lose, so you can upgrade and try again.
-// Levels mix goals (kill, survive, rescue, supplies) and every 10th level is a boss. Five small arenas.
+// Every level: kill a set number of zombies. Every 10th level is a boss. Five small arenas.
+// Zombie health climbs with roughly what an upgrading player can afford, so you have to keep upgrading.
 'use strict';
 const CMP = { level: 1, sel: 1, tab: 'guns', last: null };
 (() => {
@@ -46,7 +47,7 @@ const BOSSES = {
   50: { n: 'Patient Zero', mul: [1.1, .7, 1.35], add: [20, 0, 40], sp: 1.15, sk: ['charge', 'slam', 'summon'], gear: 'zero' },
 };
 function levelDef(L) {
-  const p = (L - 1) % 10, d = Math.floor((L - 1) / 10), type = p === 9 ? 'boss' : L === 1 ? 'kill' : SEQ[(p + d * 2) % 9];
+  const p = (L - 1) % 10, d = Math.floor((L - 1) / 10), type = p === 9 ? 'boss' : 'kill';
   const D = { L, arena: Math.min(4, d), type, n: 0, T: 0 };
   if (type === 'kill') D.n = Math.round(20 + L * 2.8);
   if (type === 'survive') D.T = Math.round(55 + L * 1.4);
@@ -67,7 +68,7 @@ function survFrames(seed) {
   return SURVC[key] = out;
 }
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`;
-const zhp = L => Math.round(8 + L * 1.7);
+const zhp = L => Math.round(10 + 32 * Math.log(1 + (L - 1) / 6) + (L - 1));
 
 // ---------- arenas ----------
 const GR = { grass: 0, road: 1, walk: 2, lot: 3, dirt: 4, court: 5, pad: 6, tile: 7, sand: 8 };
@@ -236,7 +237,10 @@ function spawnAt(x, y, kind) {
 }
 function gateFar(minD) { const g = R.gates.filter(([x, y]) => !World.solid(x, y) && Math.hypot(x - player.x, y - player.y) > minD); return g.length ? pick(g) : pick(R.gates) }
 function spawn() { const [x, y] = gateFar(8), L = R.round, r = Math.random();
-  const k = L >= 4 && r < Math.min(.15, .04 + (L - 4) * .005) ? 'tank' : L >= 3 && r < .15 + Math.min(.14, .06 + L * .002) ? 'spit' : L >= 5 && r < .3 + Math.min(.14, .06 + L * .002) ? 'boom' : null;
+  // a few specials: tanks, then spitters (only 1-3 alive at once), then boomers
+  const pT = L >= 4 ? Math.min(.12, .03 + (L - 4) * .004) : 0, pS = L >= 3 ? Math.min(.07, .035 + L * .0008) : 0, pB = L >= 5 ? Math.min(.09, .04 + L * .001) : 0;
+  const spits = zombies.filter(z => z.spit && !z.dead).length, spitCap = L < 15 ? 1 : L < 35 ? 2 : 3;
+  const k = r < pT ? 'tank' : r < pT + pS && spits < spitCap ? 'spit' : r < pT + pS + pB ? 'boom' : null;
   spawnAt(x, y, k); return true }
 function burst(n) { for (let k = 0; k < n; k++) { const [x, y] = gateFar(6); spawnAt(x, y) } }
 // spitters stop at a distance and lob acid; boomers run at you and blow up
@@ -255,8 +259,8 @@ function blast(x, y) {
   if (R.radio && Math.hypot(R.radio.x - x, R.radio.y - y) < 2.5) R.radio.hp -= 60;
 }
 function spawnBoss() {
-  const D = CMP.def, B = D.boss, [x, y] = gateFar(12), hp = 260 + D.L * 24;
-  const z = spawnAt(x, y); Object.assign(z, { kind: 'boss', boss: true, big: 1.7, hp, max: hp, sp: B.sp, run: false, dmg: 75, tf: tintFn('b' + D.L, B.mul, B.add), gear: GEARS[B.gear], sk: 3, bn: B.n });
+  const D = CMP.def, B = D.boss, [x, y] = gateFar(12), hp = 14 * zhp(D.L) + 120;
+  const z = spawnAt(x, y); Object.assign(z, { kind: 'boss', boss: true, big: 1.95, hp, max: hp, sp: B.sp, run: false, dmg: 75, tf: tintFn('b' + D.L, B.mul, B.add), gear: GEARS[B.gear], gearB: bossBack, gearF: bossEyes, look: B.gear, sk: 3, bn: B.n });
   banner(`${B.n}!`, true); sfx.horde(); return z;
 }
 const TINTS = {};
@@ -350,12 +354,69 @@ function bossThink(z, dt) {
   else if (s === 'slam') { z.stun = 1; R.slams.push({ x: z.x, y: z.y, t: 0, r: 2.6, z }); setTimeout(() => { if (!R || !R.cs || z.dead) return; shake(.6); sfx.kaboom(); for (let k = 0; k < 20; k++) parts.push({ x: z.x + rnd(-1.5, 1.5), y: z.y + rnd(-1, 1), z: .2, vx: rnd(-2, 2), vy: rnd(-1, 1), vz: rnd(1, 3), col: pick(['#8a7a6a', '#5a4a3a', '#c8b8a0']), life: rnd(.3, .6), smoke: 1 }); if (Math.hypot(player.x - z.x, player.y - z.y) < 2.6 && !R.riding) { player.inv = 0; rHurtPlayer({ dmg: 60, x: z.x, y: z.y }) } }, 900) }
   else if (s === 'summon') { for (let k = 0; k < 3 + Math.floor(R.round / 20); k++) { const a = k * 2.1, x = Math.floor(z.x + Math.cos(a) * 1.6), y = Math.floor(z.y + Math.sin(a) * 1.2); if (inb(x, y) && !World.solid(x, y)) spawnAt(x, y) } sfx.horde(); toast(`${z.bn} called for backup!`) }
 }
+// boss outfits: drawn in sprite pixels around the feet (X, Y). Side views are drawn facing right and flipped.
+// The face is around Y-13; head spans about Y-20..Y-8, body Y-9..Y-2.
+const BLOOK = {
+  butcher: { aura: '232,65,58', eye: '#ffe06a' }, grease: { aura: '58,106,216', eye: '#ffb03a' }, coach: { aura: '242,201,76', eye: '#ff5a3a' },
+  king: { aura: '242,201,76', eye: '#ff3a3a', cape: ['#6a1e8a', '#4a1068', '#f2c94c'] }, zero: { aura: '190,80,255', eye: '#f070ff' },
+};
+function bossHat(g, X, Y, z) { return bossKit(g, X, Y + (z.ht !== undefined ? z.ht + 21 : 3)) }
+function bossKit(g, X, Y) { const Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; return Q }
+// behind the body: aura on the ground, capes
+function bossBack(g, z, X, Y) {
+  const L = BLOOK[z.look], pu = .5 + .5 * Math.sin(GT * 4);
+  g.fillStyle = `rgba(${L.aura},${.18 + .14 * pu})`; g.beginPath(); g.ellipse(X, Y, 11 + pu * 2, 4.5 + pu, 0, 0, 7); g.fill();
+  g.strokeStyle = `rgba(${L.aura},${.5 + .3 * pu})`; g.lineWidth = .7; g.beginPath(); g.ellipse(X, Y, 11 + pu * 2, 4.5 + pu, 0, 0, 7); g.stroke();
+  if (L.cape && z.dir !== 's') { const Q = bossKit(g, X, Y), [c, d, t] = L.cape, sw = Math.round(Math.sin(GT * 3 + z.x));
+    if (z.dir === 'n') { Q(INK, -7, -11, 14, 11); Q(c, -6, -10, 12, 9); Q(d, -6, -4, 12, 3); Q(t, -6, -1 + 0, 12, 1); Q(d, -1, -10, 2, 9) }
+    else { Q(INK, -7 + sw, -11, 5, 11); Q(c, -6 + sw, -10, 3, 9); Q(t, -6 + sw, -2, 3, 1) } }
+  if (L.cape && z.dir === 's') { const Q = bossKit(g, X, Y); Q(INK, -8, -10, 16, 9); Q(L.cape[1], -7, -9, 14, 8); Q(L.cape[2], -7, -2, 14, 1) }
+}
+function bossEyes(g, z, X, Y) {
+  if (z.dir === 'n' || z.dead) return; const L = BLOOK[z.look], ex = z.dir === 's' ? [X - 3, X + 1] : [X + 2], f = .55 + .45 * Math.sin(GT * 6);
+  for (const e of ex) { g.fillStyle = `rgba(255,255,255,${.25 * f})`; g.fillRect(e - 1, Y - 14, 4, 3); g.fillStyle = L.eye; g.fillRect(e, Y - 13, 2, 1) }
+}
 const GEARS = {
-  butcher: (g, z, X, Y) => { const Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; Q('#f4efe4', -3, -10, 7, 7); Q('#c83232', -1, -8, 2, 2); Q(INK, 5, -12, 2, 8); Q('#c8ccd2', 5, -16, 4, 5); Q(INK, -4, -18, 9, 2); Q('#f4efe4', -3, -21, 7, 3) },
-  grease: (g, z, X, Y) => { const Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; Q('#3a6ad8', -4, -10, 9, 6); Q('#2a4a98', -4, -10, 9, 1); Q(INK, 5, -9, 5, 2); Q('#8a909c', 8, -10, 2, 4); Q('#e8413a', -4, -19, 9, 3); Q(INK, -5, -17, 11, 1) },
-  coach: (g, z, X, Y) => { const Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; Q('#e8413a', -4, -20, 9, 3); Q(INK, -1, -21, 3, 1); Q('#e8413a', 3, -17, 5, 1); Q('#c8ccd2', -1, -8, 2, 3); Q(INK, -1, -10, 1, 2) },
-  king: (g, z, X, Y) => { const Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; Q(INK, -5, -21, 11, 4); Q('#f2c94c', -4, -20, 9, 2); for (const a of [-4, 0, 4]) { Q(INK, a, -24, 2, 3); Q('#f2c94c', a, -23, 1, 2) } Q('#e8413a', 0, -20, 1, 1); Q('#8a5a2a', -6, -10, 3, 7) },
-  zero: (g, z, X, Y) => { const Q = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(X + a, Y + b, w, h) }; Q('#e8f4fa', -4, -11, 9, 8); Q('#9ad0e8', -4, -11, 9, 1); if (Math.sin(GT * 8) > 0) { Q('rgba(200,80,255,.6)', -6, -24, 13, 3) } Q('#c83232', 0, -8, 2, 2) },
+  // Big Bertie: butcher with a tall chef hat, a bloody apron and a huge cleaver
+  butcher: (g, z, X, Y) => { const Q = bossKit(g, X, Y), W = '#f4efe4', S = '#cfc6b4', B = '#a81e1e';
+    { const H = bossHat(g, X, Y, z); H(INK, -6, -27, 12, 8); H(INK, -7, -26, 14, 5); H(W, -6, -26, 12, 4); H(W, -5, -26, 10, 6); H(S, -6, -23, 12, 1); H('#fff', -4, -26, 3, 1); H(INK, -6, -21, 12, 2); H(W, -5, -21, 10, 1) }
+    if (z.dir === 's') { Q(INK, -5, -10, 10, 9); Q(W, -4, -9, 8, 7); Q(S, -4, -3, 8, 1); Q(B, -2, -7, 2, 2); Q(B, 1, -5, 1, 1); Q(B, -3, -4, 1, 2); Q(B, 2, -8, 1, 1); Q(INK, -4, -10, 1, 1); Q(INK, 3, -10, 1, 1) }
+    else if (z.dir !== 'n') { Q(INK, 0, -10, 5, 9); Q(W, 1, -9, 3, 7); Q(B, 2, -6, 1, 2) }
+    else { Q(INK, -4, -9, 8, 1); Q(W, -1, -8, 2, 1) }
+    if (z.dir !== 'n') { const sw = z.chg ? -2 : 0; Q('#6a3a1a', 6, -7 + sw, 2, 5); Q(INK, 4, -15 + sw, 8, 9); Q('#c8ccd2', 5, -14 + sw, 6, 7); Q('#eef2f6', 5, -14 + sw, 6, 1); Q('#8a909c', 10, -14 + sw, 1, 7); Q(B, 5, -9 + sw, 3, 2); Q(INK, 9, -13 + sw, 1, 1) } },
+  // Grease Monkey: overalls, goggles on his head and a big wrench
+  grease: (g, z, X, Y) => { const Q = bossKit(g, X, Y), O = '#3a6ad8', D = '#24448e';
+    const H = bossHat(g, X, Y, z); H(INK, -7, -21, 14, 3); H('#3a3e48', -7, -20, 14, 1);
+    if (z.dir === 's') { H(INK, -5, -22, 4, 4); H(INK, 1, -22, 4, 4); H('#ffb03a', -4, -21, 2, 2); H('#ffb03a', 2, -21, 2, 2); H('#fff2c0', -4, -21, 1, 1); H('#fff2c0', 2, -21, 1, 1);
+      Q(INK, -5, -10, 10, 9); Q(O, -4, -9, 8, 7); Q(D, -4, -10, 1, 2); Q(D, 3, -10, 1, 2); Q(D, -2, -7, 4, 3); Q('#f2c94c', -3, -8, 1, 1); Q('#f2c94c', 2, -8, 1, 1); Q(INK, -1, -2, 2, 1);
+      Q('#1a1a1a', -2, -11, 1, 2); Q('#1a1a1a', 3, -9, 1, 2) }
+    else if (z.dir !== 'n') { H(INK, 1, -22, 4, 4); H('#ffb03a', 2, -21, 2, 2); Q(INK, -3, -10, 8, 9); Q(O, -2, -9, 6, 7); Q(D, 0, -6, 3, 2) }
+    else { Q(INK, -5, -10, 10, 9); Q(O, -4, -9, 8, 7); Q(D, -3, -10, 1, 4); Q(D, 2, -10, 1, 4) }
+    if (z.dir !== 'n') { Q(INK, 5, -14, 3, 12); Q('#8a909c', 6, -13, 1, 10); Q(INK, 3, -17, 7, 4); Q('#a8b0bc', 4, -16, 5, 2); Q(INK, 5, -16, 3, 1); Q('#5a5e68', 6, -4, 1, 2) } },
+  // Coach Krunch: red cap, track jacket with stripes, a whistle
+  coach: (g, z, X, Y) => { const Q = bossKit(g, X, Y), C = '#e8413a', D = '#a82a24';
+    const H = bossHat(g, X, Y, z); H(INK, -6, -23, 12, 6); H(C, -5, -22, 10, 4); H('#ff7a6a', -4, -22, 3, 1); H(D, -5, -19, 10, 1); H(INK, -1, -24, 2, 1);
+    if (z.dir === 's') { H(INK, -7, -18, 14, 2); H(D, -6, -18, 12, 1);
+      Q(INK, -5, -10, 10, 8); Q(C, -4, -9, 8, 6); Q('#fff', -4, -9, 1, 6); Q('#fff', 3, -9, 1, 6); Q('#f4efe4', 0, -9, 1, 6); Q(INK, -1, -10, 3, 1);
+      Q('#f4efe4', -2, -10, 1, 3); Q('#f4efe4', 2, -10, 1, 3); Q(INK, -1, -7, 3, 2); Q('#c8ccd2', -1, -7, 2, 1); Q('#fff', -1, -7, 1, 1) }
+    else if (z.dir !== 'n') { H(INK, 3, -19, 6, 2); H(D, 3, -19, 5, 1); Q(INK, -3, -10, 8, 8); Q(C, -2, -9, 6, 6); Q('#fff', -2, -9, 6, 1); Q('#fff', 1, -8, 1, 5); Q('#c8ccd2', 4, -7, 2, 1) }
+    else { Q(INK, -5, -10, 10, 8); Q(C, -4, -9, 8, 6); Q('#fff', -4, -7, 8, 1); Q('#f4efe4', -2, -9, 4, 1) } },
+  // Scrap King: a crown welded from scrap, hubcap shoulders, a royal cape and a pipe scepter
+  king: (g, z, X, Y) => { const Q = bossKit(g, X, Y), G = '#f2c94c', GD = '#b88a1a', M = '#a8b0bc';
+    const H = bossHat(g, X, Y, z); H(INK, -6, -23, 12, 4); H(G, -5, -22, 10, 2); H(GD, -5, -21, 10, 1);
+    for (const [a, h, c] of [[-5, 4, M], [-2, 6, G], [1, 5, '#c87a3a'], [4, 4, M]]) { H(INK, a - 1, -22 - h, 3, h + 1); H(c, a, -21 - h, 1, h) }
+    H('#e8413a', -2, -22, 2, 1); H('#3ac8e8', 2, -22, 1, 1); H('#7cf07c', -4, -22, 1, 1);
+    if (z.dir !== 'n') { Q(INK, -8, -11, 5, 4); Q(M, -7, -10, 3, 2); Q('#eef2f6', -7, -10, 1, 1); Q(INK, 4, -11, 5, 4); Q(M, 5, -10, 3, 2); Q('#eef2f6', 5, -10, 1, 1) }
+    if (z.dir === 's') { Q(GD, -1, -9, 2, 6); Q(G, -1, -9, 2, 1) }
+    if (z.dir !== 'n') { Q(INK, 7, -16, 3, 15); Q('#6a6e78', 8, -15, 1, 13); Q(INK, 6, -19, 5, 4); Q(G, 7, -18, 3, 2); Q('#e8413a', 8, -18, 1, 1) } },
+  // Patient Zero: hospital gown, glowing purple veins and spines, toxic sparks
+  zero: (g, z, X, Y) => { const Q = bossKit(g, X, Y), P = '#be50ff', gl = .5 + .5 * Math.sin(GT * 5);
+    const H = bossHat(g, X, Y, z); for (const [a, h] of [[-5, 4], [-2, 6], [1, 7], [4, 4]]) { H(INK, a, -20 - h, 2, h + 1); H(P, a, -19 - h, 1, h) }
+    if (z.dir === 's') { Q(INK, -5, -10, 10, 9); Q('#dceef8', -4, -9, 8, 7); Q('#9ad0e8', -4, -9, 8, 1); Q('#9ad0e8', -2, -6, 1, 1); Q('#9ad0e8', 2, -4, 1, 1); Q('#9ad0e8', -3, -3, 1, 1); Q('#9ad0e8', 1, -7, 1, 1);
+      g.globalAlpha = .6 + .4 * gl; Q(P, -4, -16, 1, 3); Q(P, -5, -14, 1, 1); Q(P, 3, -12, 1, 3); Q(P, 4, -11, 1, 1); g.globalAlpha = 1 }
+    else if (z.dir !== 'n') { Q(INK, -3, -10, 8, 9); Q('#dceef8', -2, -9, 6, 7); Q('#9ad0e8', -2, -9, 6, 1); g.globalAlpha = .6 + .4 * gl; Q(P, 3, -12, 1, 3); g.globalAlpha = 1 }
+    else { Q(INK, -5, -10, 10, 9); Q('#dceef8', -4, -9, 8, 7); Q(INK, -1, -9, 1, 7); Q('#9ad0e8', -3, -6, 1, 1) }
+    if (Math.random() < .25 && !z.dead) parts.push({ x: z.x + rnd(-.6, .6), y: z.y - rnd(0, .4), z: rnd(.6, 1.6), vx: rnd(-.3, .3), vy: 0, vz: rnd(.6, 1.4), col: pick(['#be50ff', '#e0a0ff', '#7cf07c']), life: rnd(.4, .8) }) },
 };
 
 // ---------- winning and losing ----------

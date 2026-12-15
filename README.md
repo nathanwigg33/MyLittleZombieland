@@ -63,13 +63,10 @@ Tap **Town Rounds**, then pick **Dead Mall**: an abandoned shopping mall about 3
 
 ## Campaign (50 levels)
 Tap **Campaign · 50 levels** on the title screen. Each level is a short fight in one of five small arenas: **Maple Street** (levels 1–10), **Gas Station** (11–20), **Schoolyard** (21–30), **Junkyard** (31–40) and **Hospital** (41–50).
-- **Mixed goals:**
-  - **Kill** a set number of zombies, or **Survive** until the timer runs out.
-  - **Escort:** survivors are locked in cages. Smash a cage with your bat, then lead the survivor back to the evac van. Zombies go after survivors that are closer to them than you are, and if one dies you fail.
-  - **Fuel Run:** carry gas cans one at a time to the van. While you carry one you're slower and can only use your bat, and every delivery draws more zombies. After the last can, hold out while the van fills up.
-  - **Defend:** the zombies go for a radio tower instead of you (unless you get in their face). Keep it standing until the timer runs out.
-- **Bosses on every 10th level:** Big Bertie, Grease Monkey, Coach Krunch, the Scrap King and Patient Zero. They charge at you, slam the ground (get out of the red circle!) or call for backup.
-- **Special zombies:** purple **Spitters** stop at a distance and lob acid that leaves burning puddles (from level 3). Yellow **Boomers** run at you and explode, so shoot them from far away; the blast hurts other zombies too (from level 5).
+- **Every level:** kill a set number of zombies (23 on level 1, about 3 more each level). Every 10th level is a boss fight.
+- **You have to keep upgrading:** zombie health climbs level after level to roughly match what a player who keeps spending coins can afford (10 health on level 1, about 48 by level 10, 92 by level 30, 125 by level 50). A pistol with no upgrades won't keep up for long, so buy better guns, upgrade them and pick up perks between tries.
+- **Bosses:** each of the five bosses has its own outfit (Big Bertie's chef hat, apron and cleaver; Grease Monkey's overalls, goggles and wrench; Coach Krunch's cap, track jacket and whistle; Scrap King's scrap crown, cape and scepter; Patient Zero's glowing spines and hospital gown), glowing eyes and a pulsing aura.
+- **Special zombies:** a few purple **Spitters** (only 1 at a time early on, up to 3 later) stop at a distance and lob acid that leaves burning puddles (from level 3). Yellow **Boomers** run at you and explode, so shoot them from far away; the blast hurts other zombies too (from level 5).
 - **It gets harder:** zombies get tougher, faster and more numerous, runners show up from level 2, zombies come in groups, and big slow **tank** zombies show up from level 4. Your health only heals slowly, and power-ups are rare. You probably won't beat every level on the first try: that's what the shop is for.
 - **Restart:** the "Restart campaign" button under the level grid wipes your levels, coins and upgrades so you can start fresh (tap twice to confirm).
 - **Coins:** every zombie, survivor and crate gives coins, and you **keep them even when you lose**. Winning adds a level bonus (×1.5 the first time).

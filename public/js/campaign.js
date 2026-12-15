@@ -1,7 +1,7 @@
 // My Little Zombieland — CAMPAIGN: 50 levels that get harder, with a shop between levels.
 // You keep the coins you earn even when you lose, so you can upgrade and try again.
 // Every level: kill a set number of zombies. Every 10th level is a boss. Five small arenas.
-// Zombie health climbs with roughly what an upgrading player can afford, so you have to keep upgrading.
+// Zombie health stays low; each level sends more zombies, more at once and faster, so you need better guns, bigger mags and faster reloads.
 'use strict';
 const CMP = { level: 1, sel: 1, tab: 'guns', last: null };
 (() => {
@@ -49,7 +49,7 @@ const BOSSES = {
 function levelDef(L) {
   const p = (L - 1) % 10, d = Math.floor((L - 1) / 10), type = p === 9 ? 'boss' : 'kill';
   const D = { L, arena: Math.min(4, d), type, n: 0, T: 0 };
-  if (type === 'kill') D.n = Math.round(20 + L * 2.8);
+  if (type === 'kill') D.n = Math.round(24 + L * 4.6);   // 29 on level 1, about 70 by level 10, 250 by level 49
   if (type === 'survive') D.T = Math.round(55 + L * 1.4);
   if (type === 'escort') D.n = 1 + Math.floor(L / 14);
   if (type === 'fuel') D.n = 3 + Math.floor(L / 12);
@@ -68,7 +68,7 @@ function survFrames(seed) {
   return SURVC[key] = out;
 }
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`;
-const zhp = L => Math.round(10 + 32 * Math.log(1 + (L - 1) / 6) + (L - 1));
+const zhp = L => Math.min(32, Math.round(9 + L * .6));   // stays low: levels get harder through numbers, not bullet sponges
 
 // ---------- arenas ----------
 const GR = { grass: 0, road: 1, walk: 2, lot: 3, dirt: 4, court: 5, pad: 6, tile: 7, sand: 8 };
@@ -259,7 +259,7 @@ function blast(x, y) {
   if (R.radio && Math.hypot(R.radio.x - x, R.radio.y - y) < 2.5) R.radio.hp -= 60;
 }
 function spawnBoss() {
-  const D = CMP.def, B = D.boss, [x, y] = gateFar(12), hp = 14 * zhp(D.L) + 120;
+  const D = CMP.def, B = D.boss, [x, y] = gateFar(12), hp = 22 * zhp(D.L) + 200 + D.L * 6;
   const z = spawnAt(x, y); Object.assign(z, { kind: 'boss', boss: true, big: 1.95, hp, max: hp, sp: B.sp, run: false, dmg: 75, tf: tintFn('b' + D.L, B.mul, B.add), gear: GEARS[B.gear], gearB: bossBack, gearF: bossEyes, look: B.gear, sk: 3, bn: B.n });
   banner(`${B.n}!`, true); sfx.horde(); return z;
 }
@@ -268,10 +268,10 @@ function tintFn(key, mul, add) { const m = TINTS[key] || (TINTS[key] = new WeakM
 
 function update(dt) {
   const D = CMP.def, C = R.cs, L = D.L; if (C.done) return;
-  const alive = zombies.filter(z => !z.dead).length, cap = Math.min(46, 12 + L), rate = Math.max(.25, 1.2 - L * .025);
+  const alive = zombies.filter(z => !z.dead).length, cap = Math.min(64, 14 + Math.round(L * 1.15)), rate = Math.max(.12, 1.05 - L * .02);
   // keep the zombies coming
   const want = D.type === 'kill' ? C.spawned < D.n : true;
-  C.sp -= dt; if (want && C.sp <= 0 && alive < cap) { const grp = L >= 2 && Math.random() < Math.min(.5, .2 + L * .01) ? ri(2, 3) : 1; for (let k = 0; k < grp && (D.type !== 'kill' || C.spawned < D.n); k++) { spawn(); C.spawned++ } C.sp = rate * grp * rnd(.7, 1.25) * (D.type === 'boss' ? 1.6 : 1) }
+  C.sp -= dt; if (want && C.sp <= 0 && alive < cap) { const grp = L >= 2 && Math.random() < Math.min(.7, .2 + L * .012) ? ri(2, 3 + Math.floor(L / 12)) : 1; for (let k = 0; k < grp && (D.type !== 'kill' || C.spawned < D.n); k++) { spawn(); C.spawned++ } C.sp = rate * grp * rnd(.7, 1.25) * (D.type === 'boss' ? 1.6 : 1) }
   if (D.type === 'boss' && !C.bossOut) { C.bossT -= dt; if (C.bossT <= 0) { C.boss = spawnBoss(); C.bossOut = true } }
   if (D.type === 'survive' || D.type === 'defend') C.t -= dt;
   // escort: freed survivors follow you to the van

@@ -191,7 +191,7 @@ function swing(tool) {
 function hit(tool, act) {
   if (tool === 'hoe') { if (act.cell && canTill(act.cell.x, act.cell.y)) till(act.cell); else sfx.miss(); return }
   if (tool === 'bat') {
-    const zs = zombiesInReach(), dmg = GM === 'rounds' ? (state.inv[0] && state.inv[0].id === 'machete' ? 10 + R.round * 1.5 : 3 + Math.floor(R.round / 3)) : ITEMS[selItem() ? selItem().id : 'bat'].dmg || 1;
+    const zs = zombiesInReach(), dmg = GM === 'rounds' ? (state.inv[0] && state.inv[0].id === 'machete' ? 10 + R.round * 1.5 : 3 + Math.floor(R.round / 3)) * (R.meleeMul || 1) : ITEMS[selItem() ? selItem().id : 'bat'].dmg || 1;
     if (zs.length) { for (const z of zs) hurtZombie(z, dmg, true); return }
     if (GM === 'rounds') { if (R.map === 'bay' && bayDig()) return; if (curMap() && curMap().melee && curMap().melee()) return; sfx.miss(); return }
     const [dx, dy] = faceVec(), [fx, fy] = facingCell(); const cells = [[fx, fy], [fx + dy, fy + dx], [fx - dy, fy - dx]];
@@ -522,9 +522,9 @@ function drawZombie(g, z) {
   const frames = fr[anim], c = frames[((i % frames.length) + frames.length) % frames.length];
   const m = ATMETA.char, a = m.anims[anim], dx = m.feetX - a.ox, dy = m.feetY - a.oy, X = Math.round(fx + ldx * ln + wob), Y = Math.round(fy + ldy * ln + sp);
   if (sp) { g.save(); g.beginPath(); g.rect(X - 20, Y - 40, 40, 40); g.clip() }
-  const img = z.flash > 0 ? whiteOf(c) : z.captain ? capOf(c) : z.boss ? bossOf(c) : z.slow > 0 ? (frostC.get(c) || (frostC.set(c, tintCanvas(c, [.6, .8, 1.3], [20, 40, 70])), frostC.get(c))) : c;
+  const img = z.flash > 0 ? whiteOf(c) : z.tf ? z.tf(c) : z.captain ? capOf(c) : z.boss ? bossOf(c) : z.slow > 0 ? (frostC.get(c) || (frostC.set(c, tintCanvas(c, [.6, .8, 1.3], [20, 40, 70])), frostC.get(c))) : c;
   if (flip) { g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(img, -dx, Y - dy); g.restore() } else g.drawImage(img, X - dx, Y - dy);
-  if (z.captain) drawCapHat(g, X, Y); if (z.boss && typeof drawBossGear === 'function') drawBossGear(g, z, X, Y);
+  if (z.captain) drawCapHat(g, X, Y); if (z.gear) z.gear(g, z, X, Y); else if (z.boss && typeof drawBossGear === 'function') drawBossGear(g, z, X, Y);
   if (sp) g.restore();
   // little glowing eyes at night
   if (!z.dead && dayLight()[0] > .4 && z.dir !== 'n') { g.fillStyle = '#e8ff7a'; const ex = z.dir === 's' ? [X - 2, X + 1] : z.dir === 'l' ? [X - 3] : [X + 2]; for (const e of ex) g.fillRect(e, Y - 13, 1, 1) }
@@ -721,7 +721,7 @@ function setupInput() {
   $('#btnA').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); $('#btnA').classList.add('dn'); aHeld = true; action(); clearInterval(holdA); holdA = setInterval(() => { if (GM === 'rounds') { if (selItem() && ITEMS[selItem().id].tool === 'bat' && !rTarget()) action(); return } if (!interactTarget() && !dlgOpen) action() }, 120) });
   const upA = () => { $('#btnA').classList.remove('dn'); clearInterval(holdA); aHeld = false }; $('#btnA').addEventListener('pointerup', upA); $('#btnA').addEventListener('pointercancel', upA); $('#btnA').addEventListener('pointerleave', upA);
   $('#btnB').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); if (GM === 'rounds') rCycle(); else cycleItem(); sfx.tap(); renderHotbar() });
-  $('#btnMenu').onclick = async () => { ensureAudio(); sfx.tap(); if (GM === 'rounds') { aHeld = false; const v = await say(R.range ? 'Paused · Shooting Range' : `Paused · Round ${R.round} · ${R.points} points`, [['Keep playing', 0], ['Quit to title', 1]]); if (v) endRounds(); return } openMenu('bag') };
+  $('#btnMenu').onclick = async () => { ensureAudio(); sfx.tap(); if (GM === 'rounds') { aHeld = false; const v = await say(R.range ? 'Paused · Shooting Range' : curMap() && curMap().pauseLabel ? curMap().pauseLabel() : `Paused · Round ${R.round} · ${R.points} points`, [['Keep playing', 0], ['Quit to title', 1]]); if (v) endRounds(); return } openMenu('bag') };
   $('#btnBuild').onclick = () => { ensureAudio(); sfx.tap(); openMenu('build') };
   $('#binM .x').onclick = closeChest; $('#binM').addEventListener('pointerdown', e => { if (e.target.id === 'binM') closeChest() });
   $('#menu .x').onclick = closeMenu; $('#menu').addEventListener('pointerdown', e => { if (e.target.id === 'menu') closeMenu() });
@@ -778,7 +778,7 @@ function pBlocked(x, y) { const r = .28; return [[x - r, y - .15], [x + r, y - .
 function movePlayer(mx, my, dt, k) {
   if (GM === 'rounds' && R && R.riding) return;   // riding the raft
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l }
-  const slow = (state.food <= 0 ? .75 : 1) * bayMoveMul(player.x, player.y, false), sp = 4 * k * slow * (World.ground[idx(Math.floor(player.x), Math.floor(player.y))] === DIRT ? 1.05 : 1);
+  const slow = (state.food <= 0 ? .75 : 1) * bayMoveMul(player.x, player.y, false) * (GM === 'rounds' && R && R.spd ? R.spd : 1), sp = 4 * k * slow * (World.ground[idx(Math.floor(player.x), Math.floor(player.y))] === DIRT ? 1.05 : 1);
   const r = .28, pts = (x, y) => [[x - r, y - .15], [x + r, y - .15], [x - r, y + .2], [x + r, y + .2]], key = ([x, y]) => Math.floor(x) + ',' + Math.floor(y);
   const stuck = new Set(pts(player.x, player.y).filter(([x, y]) => World.blocks(x, y)).map(key));
   const col = (x, y) => pts(x, y).some(p => World.blocks(p[0], p[1]) && !stuck.has(key(p)));
@@ -803,6 +803,7 @@ function camFollow(dt) { const tx = player.x * 16 - viewW / 2, ty = (player.y - 
 function snapCam() { camX = player.x * 16 - viewW / 2; camY = (player.y - .5) * 16 - viewH / 2 }
 function dayLight() { // [darkness 0..1, sunset warmth 0..1]
   if (GM === 'rounds' && R && R.range) return [.12, 0];
+  if (GM === 'rounds' && R && R.dark !== undefined) return [R.dark, 0];
   if (GM === 'rounds') return [R && R.power ? .7 - .14 * clamp((GT - R.powerT) / 3, 0, 1) : .7, 0];
   const m = state ? state.time : 1080; if (m < DAY_START) return [.78, 0]; if (m < 7 * 60) return [.3 * (7 * 60 - m) / 60, 0]; if (m < 17 * 60) return [0, 0];
   if (m < 19 * 60) return [(m - 17 * 60) / 120 * .22, (m - 17 * 60) / 120];
@@ -919,6 +920,7 @@ function showTitle() {
   mode = 'title'; $('#title').classList.add('on'); $('#hud').classList.remove('on');
   const tb = $('#tbtns'); tb.innerHTML = ''; const mk = (t, fn, alt) => { const b = document.createElement('button'); b.className = 'btn big' + (alt ? ' alt' : ''); b.textContent = t; b.onclick = () => { ensureAudio(); sfx.tap(); fn(b) }; tb.appendChild(b) };
   if (hasSave()) mk('Continue', () => { if (load()) startPlay(false); else newGame() });
+  mk('Campaign · 50 levels', () => campaignFromTitle());
   mk('Shooting Range', () => rangeFromTitle(), true);
   mk(`Town Rounds${+(localStorage.getItem(BEST_KEY) || 0) ? ' · best ' + localStorage.getItem(BEST_KEY) : ''}`, () => roundsFromTitle(), true);
   mk('New Camp', b => { if (hasSave() && !b.dataset.c) { b.dataset.c = 1; b.textContent = 'Tap again to erase your camp'; return } newGame() }, hasSave());

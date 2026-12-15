@@ -65,6 +65,19 @@ Tap **Town Rounds**, then pick **Dead Mall**: an abandoned shopping mall about 3
 5. Start the delivery truck in the Loading Dock, hold out for 90 seconds while the dock door opens, then get in.
 </details>
 
+## Campaign (50 levels)
+Tap **Campaign · 50 levels** on the title screen. Each level is a short fight in one of five small arenas: **Maple Street** (levels 1–10), **Gas Station** (11–20), **Schoolyard** (21–30), **Junkyard** (31–40) and **Hospital** (41–50).
+- **Mixed goals:** kill a set number of zombies, survive a timer, rescue survivors (stand next to them for 2 seconds), or grab supply crates.
+- **Bosses on every 10th level:** Big Bertie, Grease Monkey, Coach Krunch, the Scrap King and Patient Zero. They charge at you, slam the ground (get out of the red circle!) or call for backup.
+- **It gets harder:** zombies get tougher, faster and more numerous, and big slow **tank** zombies show up from level 6.
+- **Coins:** every zombie, survivor and crate gives coins, and you **keep them even when you lose**. Winning adds a level bonus (×1.5 the first time).
+- **The shop** (between levels): 
+  - **Guns:** buy 20 guns and upgrade each one 5 times (more damage, bigger mags, faster reloads). Choose the 2 you take into a level.
+  - **Perks:** Quick Hands, Trigger Finger, Scavenger (more coins), Lucky Charm, Medic, Second Wind.
+  - **Gadgets:** grenades, turrets, barricades and airstrikes. You carry them into a level and use them with the round buttons next to your gun buttons.
+  - **You:** Max Health, Armor, Running Shoes, Heavy Hitter (bat damage).
+- Progress and coins are saved on your device.
+
 ## Shooting Range (third mode)
 Pick **Shooting Range** on the title screen to try every weapon. All 21 weapons hang on a gun rack along the back wall and are free to take; the Upgrade Anvil is free too and cycles a gun through level 2, level 3 and back. Spare ammo never runs out. Fifteen practice zombies stand in lanes at different distances and pop back up 1.5 seconds after you drop them. The big red button sends a wave of 10 real zombies that chase you (each wave is tougher than the last), and nothing can hurt you here.
 

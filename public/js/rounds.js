@@ -40,7 +40,7 @@ const MELEE = { machete: { n: 'Machete', wall: 1500, unlock: 3 } };
 // the Upgrade Anvil: each gun can be upgraded twice
 const UPG = { ranger: 'Ranger Elite', warhawk: 'Thunderhawk', burst: 'Triple Threat', sniper: 'Eagle Eye', minigun: 'Meat Grinder', raygun: 'Ray Blaster X', frost: 'Blizzard', nailgun: 'Nail Storm', blunder: 'Big Bang', pistol: 'Peacemaker', shotgun: 'Double Trouble', revolver: 'Hand Cannon', smg: 'Typewriter', rifle: 'Thunder Lever', pump: 'Boomstick', lmg: 'Bertha Deluxe', crossbow: 'Heartseeker', flamer: "Dragon's Breath", boomtube: 'Doom Tube', zapper: 'Mega Zapper' };
 const LVL = [null, { dm: 1, mm: 1 }, { dm: 2.2, mm: 1.5 }, { dm: 3.6, mm: 2 }], PAP_COST = [0, 5000, 8000];
-const gMag = s => Math.ceil(GUNS[s.id].mag * LVL[s.lv || 1].mm), gRes = s => Math.ceil(GUNS[s.id].res * LVL[s.lv || 1].mm);
+const gMag = s => Math.ceil(GUNS[s.id].mag * LVL[s.lv || 1].mm * (s.cmm || 1)), gRes = s => Math.ceil(GUNS[s.id].res * LVL[s.lv || 1].mm * (s.cmm || 1));
 const gName = s => (s.lv || 1) === 1 ? GUNS[s.id].n : UPG[s.id] + ((s.lv || 1) === 3 ? ' ★' : '');
 // what the Mystery Box can give: every gun can show up in any round (the strongest ones are a bit rarer)
 function boxPool() {
@@ -306,16 +306,19 @@ function startRounds(lk, range, map) {
   if (range) { R.range = true; R.power = true; R.powerT = -10; R.phase = 'range'; R.points = 0; genRange() } else if (R.map === 'bay') { player = mkPlayer(12.5, 24.7); genBay() } else if (MM) { player = mkPlayer(10.5, 10.7); MM.gen() } else genTown();
   player = range ? mkPlayer(24.5, 11.7) : R.map === 'bay' || MM ? mkPlayer(R.start[0], R.start[1]) : mkPlayer(15.5, 24.5); player.dir = 's'; look = buildCharacter(lk); drops = []; zombies = []; parts = []; FF.dirty = 1;
   $('#btnMenu').textContent = '⏸'; mode = 'play'; paused = false; $('#title').classList.remove('on'); $('#hud').classList.add('on'); snapCam(); hudSig = '';
+  if (MM && MM.setup) { MM.setup(); renderHotbar(); rHUD(true); return }
   if (range) { banner('Shooting Range'); $('#toasts').innerHTML = ''; (R.tips = []).push(setTimeout(() => toast('Grab any gun off the rack for free. The anvil upgrades it for free too.'), 1200), setTimeout(() => toast('The red button sends a wave of zombies. You can’t get hurt here.'), 5200)); renderHotbar(); rHUD(true); return }
   banner(MM ? MM.name : R.map === 'bay' ? 'Driftwood Bay' : 'Hollow Creek'); $('#toasts').innerHTML = ''; (R.tips = []).push(setTimeout(() => toast('You have 10 seconds before round 1.'), 1000), setTimeout(() => toast(MM ? MM.tip : R.map === 'bay' ? 'Zombies wade out of the water! Find 3 boat parts to fix the boat and escape.' : 'Zombies break in through the windows. Hold the button by a window to board it up (+10).'), 4500));
   renderHotbar(); rHUD(true);
 }
-function endRounds() {
+function endRounds(noBack) {
+  const back = !noBack && curMap() && curMap().onQuit; if (curMap() && curMap().onEnd) curMap().onEnd();
   if (R && R.tips) R.tips.forEach(clearTimeout); $('#toasts').innerHTML = '';
   $('#over').classList.remove('on'); $('#btnMenu').textContent = '🎒'; GM = 'camp'; $('#hotbar').dataset.mode = ''; $('#hotbar').innerHTML = ''; R = null; document.body.classList.remove('rounds'); zombies = []; state = null; G.state = null; mode = 'title';
-  World.sandy = false; setMapSize(48, 40); if (World.CAMP0) World.CAMP = World.CAMP0; genHome(4242); showTitle();   // put the camp's fence position back
+  World.sandy = false; setMapSize(48, 40); if (World.CAMP0) World.CAMP = World.CAMP0; genHome(4242); showTitle(); if (back) back();   // put the camp's fence position back
 }
 function gameOver() {
+  if (curMap() && curMap().gameOver) return curMap().gameOver();
   sleeping = true; sfx.ko(); player.act = null; const best = Math.max(R.best, R.round);
   try { localStorage.setItem(bestKey(R.map), best) } catch (e) { }
   $('#over .otitle').textContent = 'Game Over';
@@ -354,6 +357,7 @@ function nextRound() {
 }
 function rUpdate(dt) {
   if (R.range) { for (const h of R.homes) { const alive = zombies.some(z => z.home === h && !z.dead); if (!alive) { h.t -= dt; if (h.t <= 0) { h.t = 1.5; spawnDummy(h) } } } for (const s of state.inv) if (s && GUNS[s.id] && s.res < gRes(s)) s.res = gRes(s) }   // practice zombies come back; spare ammo never runs out
+  else if (curMap() && curMap().ownRounds) { }
   else if (R.phase === 'break') { R.t -= dt; if (R.t <= 0) nextRound() }
   else {
     if (R.escape && !R.escape.ready) R.toSpawn = Math.max(R.toSpawn, R.spawned + 1);   // while the boat is being fixed they just keep coming
@@ -362,12 +366,12 @@ function rUpdate(dt) {
     if (R.spawned >= R.toSpawn && !alive) { R.phase = 'break'; R.t = R.round < 3 ? 20 : 12; sfx.roundEnd(); toast(`Round ${R.round} cleared! Next round in ${Math.round(R.t)} seconds.`) }
   }
   // a zombie that hasn't gotten anywhere for 8 seconds (and isn't busy) quietly comes back in at a window
-  for (const z of zombies) { if (z.dead || z.spawn > 0 || z.dummy) continue; if (z.sx === undefined || Math.hypot(z.x - z.sx, z.y - z.sy) > .6 || z.atk > 0 || z.wind > 0 || z.stun > 0) { z.sx = z.x; z.sy = z.y; z.stk = 0 } else if ((z.stk += dt) > 8) { z.dead = 1; z.fade = 0; if (z.captain) R.ee.captain = 0; else if (z.boss) R.bossLost = (R.bossLost || 0) + 1; else R.spawned--; } }
+  for (const z of zombies) { if (z.dead || z.spawn > 0 || z.dummy) continue; if (z.sx === undefined || Math.hypot(z.x - z.sx, z.y - z.sy) > .6 || z.atk > 0 || z.wind > 0 || z.stun > 0) { z.sx = z.x; z.sy = z.y; z.stk = 0 } else if ((z.stk += dt) > 8) { z.dead = 1; z.fade = 0; if (curMap() && curMap().lost) curMap().lost(z); else if (z.captain) R.ee.captain = 0; else if (z.boss) R.bossLost = (R.bossLost || 0) + 1; else R.spawned--; } }
   if (R.map === 'bay') bayUpdate(dt); if (curMap()) curMap().update(dt);
   R.boost = Math.max(0, (R.boost || 0) - dt);
   R.insta = Math.max(0, R.insta - dt); R.dbl = Math.max(0, R.dbl - dt);
   // health comes back when you haven't been bitten for a moment
-  R.regenT -= dt; if (R.regenT <= 0 && state.health < R.maxhp) state.health = Math.min(R.maxhp, state.health + 45 * dt);
+  R.regenT -= dt; if (R.regenT <= 0 && state.health < R.maxhp) state.health = Math.min(R.maxhp, state.health + 45 * dt * (R.regenMul || 1));
   const v = 1 - state.health / R.maxhp; $('#hurt').style.setProperty('--low', v > .4 ? (v - .4) * 1.6 : 0);
   // guns
   R.fireT -= dt; R.flashT -= dt;
@@ -397,7 +401,7 @@ function rUpdate(dt) {
   for (const tr of R.tracers) tr.t += dt; R.tracers = R.tracers.filter(tr => tr.t < (tr.smoke ? .2 : .09));
   for (const p of R.pops) p.t += dt; R.pops = R.pops.filter(p => p.t < 1);
 }
-function startReload(s, gun) { if (R.relT > 0) return; R.relT = gun.rel * (R.perks.quick ? .5 : 1); sfx.reload1(); hudSig = '' }
+function startReload(s, gun) { if (R.relT > 0) return; R.relT = gun.rel * (R.perks.quick ? .5 : 1) * (R.relMul || 1) * (s.crl || 1); sfx.reload1(); hudSig = '' }
 
 // ---------- zombies ----------
 function rSpawnZombie() {
@@ -418,14 +422,14 @@ function rOnHit(z, dmg, melee) { if (R.range) return; if (!R.quietHit || Math.ra
 function rOnKill(z, melee) {
   if (R.map === 'bay') bayZombieDied(z); if (curMap() && curMap().died) curMap().died(z);
   R.kills++; if (R.range) return; addPoints(melee ? 120 : 50);
-  if (R.drops < 4 && Math.random() < .03) { R.drops++; R.pws.push({ k: pick(['ammo', 'ammo', 'insta', 'double', 'double', 'nuke', 'carpenter']), x: z.x, y: z.y - .2, t: 0 }) }
+  if (R.drops < (R.maxDrops || 4) && Math.random() < .03 * (R.luck || 1)) { R.drops++; R.pws.push({ k: pick(['ammo', 'ammo', 'insta', 'double', 'double', 'nuke', 'carpenter']), x: z.x, y: z.y - .2, t: 0 }) }
 }
 function rHurtPlayer(z) {
   if (R.range) { player.inv = .25; sfx.hurt(); $('#hurt').classList.remove('on'); void $('#hurt').offsetWidth; $('#hurt').classList.add('on'); return }
-  state.health -= z.dmg; R.regenT = 4; player.inv = .25;   // 2 bites to go down; every zombie around you can bite at the same time sfx.hurt(); shake(.25); $('#hurt').classList.remove('on'); void $('#hurt').offsetWidth; $('#hurt').classList.add('on');
+  state.health -= z.dmg * (1 - (R.armor || 0)); R.regenT = R.regenDelay || 4; player.inv = .25;   // 2 bites to go down; every zombie around you can bite at the same time sfx.hurt(); shake(.25); $('#hurt').classList.remove('on'); void $('#hurt').offsetWidth; $('#hurt').classList.add('on');
   const d = Math.hypot(player.x - z.x, player.y - z.y) || 1; player.kx = (player.x - z.x) / d * .4; player.ky = (player.y - z.y) / d * .4; z.lunge = .3;
   if (state.health <= 0) {
-    if (R.perks.second) { R.perks = {}; R.maxhp = 100; state.health = 60; player.inv = 2.5; banner('Second Wind!'); setTimeout(() => toast('You got back up, but lost all your perks.'), 1200); sfx.heal(); for (const q of zombies) if (!q.dead && Math.hypot(q.x - player.x, q.y - player.y) < 4) { const dd = Math.hypot(q.x - player.x, q.y - player.y) || 1; q.kx = (q.x - player.x) / dd * 1.5; q.ky = (q.y - player.y) / dd * 1.5; q.stun = 2 } hudSig = '' }
+    if (R.perks.second) { R.perks = {}; R.maxhp = R.baseHp || 100; state.health = 60; player.inv = 2.5; banner('Second Wind!'); setTimeout(() => toast('You got back up, but lost all your perks.'), 1200); sfx.heal(); for (const q of zombies) if (!q.dead && Math.hypot(q.x - player.x, q.y - player.y) < 4) { const dd = Math.hypot(q.x - player.x, q.y - player.y) || 1; q.kx = (q.x - player.x) / dd * 1.5; q.ky = (q.y - player.y) / dd * 1.5; q.stun = 2 } hudSig = '' }
     else { state.health = 0; gameOver() }
   }
 }
@@ -433,7 +437,7 @@ function rHurtPlayer(z) {
 // ---------- shooting ----------
 function losClear(x0, y0, x1, y1) {
   const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / .2);
-  for (let i = 1; i < n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n, o = World.get(Math.floor(x), Math.floor(y)); if (o && OBJ[o.t] && OBJ[o.t].solid && !['win', 'torch', 'perk', 'well'].includes(o.t) && o.t !== 'part' ? true : (o && o.t === 'part' && World.owner(Math.floor(x), Math.floor(y)).o.t === 'bld')) return false }
+  for (let i = 1; i < n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n, o = World.get(Math.floor(x), Math.floor(y)); if (o && OBJ[o.t] && OBJ[o.t].solid && !['win', 'torch', 'perk', 'well', 'turret'].includes(o.t) && o.t !== 'part' ? true : (o && o.t === 'part' && World.owner(Math.floor(x), Math.floor(y)).o.t === 'bld')) return false }
   return true;
 }
 function pickTarget(rng) {
@@ -449,12 +453,12 @@ function tryFire(s, gun) {
   if (R.fireT > 0 || R.relT > 0 || sleeping) return;
   R.firedThisPress = true;
   if (s.mag <= 0) { if (s.res <= 0) { sfx.empty(); R.fireT = .3; toast('Out of ammo! Buy more at a wall gun, or switch weapons.') } return }
-  s.mag--; R.fireT = gun.rate * (R.perks.fizz ? .66 : 1); hudSig = '';
+  s.mag--; R.fireT = gun.rate * (R.perks.fizz ? .66 : 1) * (R.rof || 1); hudSig = '';
   shoot(s, gun); if (gun.burst) R.burst = { n: gun.burst - 1, t: .07, s, gun };
 }
 function shoot(s, gun) {
   R.flashT = .06;
-  const dmgMul = (R.perks.fizz ? 1.5 : 1) * LVL[s.lv || 1].dm, tgt = pickTarget(gun.rng), up = (s.lv || 1) > 1;
+  const dmgMul = (R.perks.fizz ? 1.5 : 1) * LVL[s.lv || 1].dm * (s.cm || 1), tgt = pickTarget(gun.rng), up = (s.lv || 1) > 1;
   let ax, ay; if (tgt) { ax = tgt.x - player.x; ay = (tgt.y - .35) - (player.y - .35); if (Math.abs(ax) > Math.abs(ay)) { player.dir = ax < 0 ? 'l' : 'r'; player.side = ax < 0 ? -1 : 1 } else player.dir = ay < 0 ? 'n' : 's' } else [ax, ay] = faceVec();
   const l = Math.hypot(ax, ay) || 1; ax /= l; ay /= l;
   const ox = player.x + ax * .45, oy = player.y - .45 + ay * .3;
@@ -711,7 +715,7 @@ function rDrawLabels(c, cxf, cyf) {
 function rHUD(force) {
   const s = selItem(), gun = s && GUNS[s.id], t = rTarget();
   const nx = R.phase === 'break' && !R.escape ? Math.ceil(R.t) : 0, escT = R.escape ? (R.escape.ready ? -1 : Math.ceil(R.escape.t)) : 0, np = R.parts ? Object.keys(R.parts).join() : '';
-  const sig = [escT, np, R.tide, nx, R.pap.state, R.points, R.round, R.phase, s && s.id, s && s.mag, s && s.res, R.relT > 0, t && t.label, t && t.cost, Object.keys(R.perks).join(), R.insta > 0, R.dbl > 0, Math.round(state.health)].join('|');
+  const sig = [curMap() && curMap().sig ? curMap().sig() : '', escT, np, R.tide, nx, R.pap.state, R.points, R.round, R.phase, s && s.id, s && s.mag, s && s.res, R.relT > 0, t && t.label, t && t.cost, Object.keys(R.perks).join(), R.insta > 0, R.dbl > 0, Math.round(state.health)].join('|');
   if (sig === hudSig && !force) return; hudSig = sig;
   const rr = $('#rRound'); if (R.range) { rr.innerHTML = '<span class="rangeT">Range</span>'; $('#rPts').innerHTML = '' } else rr.innerHTML = R.round <= 5 && R.round > 0 ? '<span class="tally">' + '<i></i>'.repeat(Math.min(R.round, 4)) + (R.round === 5 ? '<i class="sl"></i>' : '') + '</span>' : (R.round || '');
   $('#rNext').classList.toggle('on', !!nx || !!escT); if (escT) $('#rNext').textContent = escT < 0 ? (R.escMsg || 'The boat is ready! Get to the pier!') : `${R.escName || 'Boat'} ready in ${escT}`; else if (nx) $('#rNext').textContent = `Round ${R.round + 1} starts in ${nx}`;
@@ -723,6 +727,7 @@ function rHUD(force) {
   const pr = $('#prompt'); if (t && t.kind !== 'info' || (t && t.kind === 'info')) { pr.innerHTML = esc(t.label) + (t.cost ? ` <b class="${R.points >= t.cost ? '' : 'no'}">${t.cost}</b>` : ''); pr.classList.add('on') } else pr.classList.remove('on');
   $('#btnA').classList.toggle('talk', !!(t && t.kind !== 'info' && t.kind !== 'win'));
   const hf = clamp(state.health / R.maxhp, 0, 1); $('#hpF').style.height = hf * 100 + '%'; $('#hpF').style.background = hf > .5 ? '#ef5a3c' : '#b81e10';
+  if (curMap() && curMap().hud) curMap().hud();
   renderHotbar();
 }
 

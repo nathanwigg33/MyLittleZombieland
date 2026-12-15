@@ -579,6 +579,7 @@ Object.assign(sfx, {
   whistle: () => { tone(2200, .15, 'square', .03, 0, 2400); tone(2200, .3, 'square', .03, .2, 2000) },
 });
 
+window.MART = { box, soft, ptxt, sign, shade, drawDeco, hsh, vnoise };
 MAPS.mall = { W: MW, H: MH, name: 'Dead Mall', bestKey: 'mlz_best_mall', tip: 'Zombies break in through the boarded doors and drop out of the ceiling vents. Hold the button at a door to board it up.',
   gen, zone, spawn, update, nextRound, died, targetAt, act, bulletEnd, drawGround, lights, drawObj, label, drawWorld,
   dbg: () => ({ TRACK: R.track, carPos, spawnBoss, posA, STOPA }) };

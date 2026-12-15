@@ -381,7 +381,8 @@ function buildField(tx, ty) {
   return dist;
 }
 function updateField(dt) {
-  FF.t -= dt; const tx = Math.floor(player.x), ty = Math.floor(player.y - .2);
+  const ft = GM === 'rounds' && curMap() && curMap().fieldTarget ? curMap().fieldTarget() : null;
+  FF.t -= dt; const tx = ft ? ft[0] : Math.floor(player.x), ty = ft ? ft[1] : Math.floor(player.y - .2);
   if (FF.dirty || FF.t <= 0 || ((tx !== FF.tx || ty !== FF.ty) && FF.t < .25)) { FF.field = buildField(tx, ty); FF.tx = tx; FF.ty = ty; FF.t = .6; FF.dirty = 0 }
 }
 // a zombie in cell i steps to the neighbor that is closest to the player; that cell might be a fence to break
@@ -449,6 +450,7 @@ function updateZombies(dt) {
     if (z.kx || z.ky) { const nx = z.x + z.kx * dt * 8, ny = z.y + z.ky * dt * 8; if (!zBlocked(nx, z.y)) z.x = nx; if (!zBlocked(z.x, ny)) z.y = ny; z.kx *= Math.pow(.02, dt); z.ky *= Math.pow(.02, dt); if (Math.abs(z.kx) + Math.abs(z.ky) < .02) z.kx = z.ky = 0 }
     if (z.dummy) { z.moving = false; z.x += (z.hx - z.x) * Math.min(1, dt * 5); z.y += (z.hy - z.y) * Math.min(1, dt * 5); z.dir = 's'; continue }   // practice zombies stay put
     if (z.stun > 0) { z.stun -= dt; z.moving = false; continue }
+    if (z.ai && z.wind <= 0 && z.ai(z, dt)) continue;
     z.groan -= dt; if (z.groan <= 0) { z.groan = rnd(5, 12); if (Math.hypot(z.x - player.x, z.y - player.y) < 9) sfx.groan(.35) }
     const dx = player.x - z.x, dy = player.y - z.y, dp = Math.hypot(dx, dy);
     // wandering zombies notice you when you get close, and lose interest when you get away

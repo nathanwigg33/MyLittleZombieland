@@ -2,13 +2,9 @@
 
 A cozy zombie survival game made to play on iPhone (Add to Home Screen) or any browser. It's a sister game to My Little Promise Land and uses the same look and controls.
 
-**Version 1 (now):** You start at a run-down camp with little food and supplies: an old tent, a campfire, a storage crate, a rain barrel and a fence with 10 holes and several cracked posts. Chop trees, break rocks and clear weeds for wood, stone and fiber. Build fences, gates, stone walls and torches (Bag → Build) and place them with the big button. Dig soil with the hoe and plant seeds. Crops and the rain barrel work in **real time, even while the game is closed**, and watered crops grow twice as fast. Eat crops to keep your food up.
+The title screen has three modes: **Campaign** (50 levels), **Shooting Range** and **Town Rounds**. (The original camp/farming mode has been removed from the menu; its code is still in game.js because the other modes share its engine.)
 
-Zombies roam the woods all day in little groups (up to 6 at a time on day 1, more as the days go on) and charge you from 9 tiles away. At **9 pm every night a horde comes**: 11 zombies on night 1, then 3 more each night. From night 2 some are red **runners**: fast but fragile. Zombies get tougher from day 3. They walk to you and chew through any fence in the way. Bonk them with your bat, fix cracked fences with wood, and once the horde is gone, sleep in your tent. If you get knocked out you wake up in your tent the next morning, minus some of what you were carrying (never your tools).
-
-Goals at the top of the screen walk new players through it all.
-
-## Town Rounds (second mode)
+## Town Rounds
 Pick **Town Rounds** on the title screen for an endless, round-based mode in the walled town of Hollow Creek, in the spirit of classic "zombies" modes:
 - You start in the **Town Square** with a pistol, your bat and 500 points. Zombies tear boards off the windows to get in. Hold the button at a window to board it back up (+10 each).
 - The town is cluttered with crates, barrels, boulders, carts and bushes, so you can't just run in circles.

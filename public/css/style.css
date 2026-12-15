@@ -149,6 +149,8 @@ button{font:inherit;cursor:pointer}
   .badge{width:min(26vh,150px);margin-bottom:6px}
   .logo .l1{font-size:26px}.logo .l2{font-size:46px}.logo .l3{margin-top:4px}
   #title .tip{display:none}
+  #tbtns{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px}
+  #tbtns .btn.big{padding-left:18px;padding-right:18px}
   #creator .card{width:min(620px,100%)}
 }
 /* very narrow landscape (small iPhones): slightly smaller toolbar slots */

@@ -113,7 +113,7 @@ body.rounds #hotbar .slot.gone{display:none}
 #cmp .coins:before{content:'';display:inline-block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6c0,#f2c94c 45%,#b07a1a);border:1px solid #7a4a08;box-shadow:inset 0 0 0 2px #e0a92a;vertical-align:-2px;margin-right:6px}
 .coinI{display:inline-block;position:relative;width:.95em;height:.95em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8cc,#ffd34d 40%,#e0a020 70%,#a86a10);border:2px solid #6b4208;box-shadow:inset 0 0 0 2px #f5c13a,0 2px 0 rgba(0,0,0,.35);vertical-align:-.12em;margin-right:.3em}
 .coinI:after{content:'';position:absolute;left:50%;top:22%;width:22%;height:56%;transform:translateX(-50%);background:#b87a14;border-radius:2px;box-shadow:inset 1px 0 0 #fff1a8}
-.resetBtn{margin-top:10px;width:100%;background:#e9d8c4!important;color:#8a3a2a!important;border-color:#a8634a!important;font-size:14px}
+.resetBtn{flex:0 0 auto!important;padding-left:14px;padding-right:14px;background:#e9d8c4!important;color:#8a3a2a!important;border-color:#a8634a!important;font-size:14px}
 .resetBtn.armed{background:#d9534f!important;color:#fff!important;border-color:#7a1f1c!important}
 #cmpBody{overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
 .cmpSel{display:flex;align-items:center;gap:10px;background:#fff6e0;border:2px solid #c8a070;border-radius:12px;padding:8px 10px;margin-bottom:8px}
@@ -168,3 +168,15 @@ body.rounds #gadgets.on{display:flex;flex-direction:column-reverse;gap:6px;posit
 #bossBar div{height:10px;background:rgba(20,10,10,.7);border:2px solid #3a0804;border-radius:6px;overflow:hidden}
 #bossBar i{display:block;height:100%;background:linear-gradient(#ff6a4a,#c81e12);width:100%}
 #rPts .coinI{width:.8em;height:.8em;vertical-align:-.08em}
+
+/* level select: whole grid fits the screen, buttons always visible */
+#cmp.lv .card{height:min(100%,600px)}
+#cmp.lv #cmpBody{display:flex;flex-direction:column;overflow:hidden}
+#cmp.lv .cmpSel{flex:0 0 auto;padding:6px 10px}
+#cmp.lv .cmpGrid{flex:1;min-height:0;grid-template-rows:repeat(5,minmax(0,1fr))}
+#cmp.lv .cmpGrid button{aspect-ratio:auto;min-height:0}
+#cmp.lv .cmpBtns{flex:0 0 auto}
+@media (max-height:430px){#cmp .chead{margin-bottom:4px}#cmp .chead h2{font-size:22px}#cmp.lv .cmpSel .si b{font-size:15px;display:inline}#cmp.lv .cmpSel .si span{font-size:13px;margin-left:8px}#cmp.lv .cmpGrid{gap:4px}#cmp.lv .cmpGrid button{font-size:14px}#cmp.lv .cmpBtns{margin-top:6px}#cmp.lv .cmpBtns .btn{padding-top:6px;padding-bottom:6px}}
+@media (max-width:560px){#cmp.lv .cmpGrid{grid-template-rows:repeat(10,minmax(0,1fr))}#cmp.lv .cmpGrid button small{display:none}}
+@media (max-height:430px){#cmp.lv .cmpGrid button small{display:none}}
+.cmpBtns .btn{white-space:nowrap}

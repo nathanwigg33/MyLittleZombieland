@@ -943,11 +943,9 @@ function makeArt() {
 function showTitle() {
   mode = 'title'; $('#title').classList.add('on'); $('#hud').classList.remove('on');
   const tb = $('#tbtns'); tb.innerHTML = ''; const mk = (t, fn, alt) => { const b = document.createElement('button'); b.className = 'btn big' + (alt ? ' alt' : ''); b.textContent = t; b.onclick = () => { ensureAudio(); sfx.tap(); fn(b) }; tb.appendChild(b) };
-  if (hasSave()) mk('Continue', () => { if (load()) startPlay(false); else newGame() });
   mk('Campaign · 50 levels', () => campaignFromTitle());
   mk('Shooting Range', () => rangeFromTitle(), true);
   mk(`Town Rounds${+(localStorage.getItem(BEST_KEY) || 0) ? ' · best ' + localStorage.getItem(BEST_KEY) : ''}`, () => roundsFromTitle(), true);
-  mk('New Camp', b => { if (hasSave() && !b.dataset.c) { b.dataset.c = 1; b.textContent = 'Tap again to erase your camp'; return } newGame() }, hasSave());
 }
 function newGame() {
   $('#title').classList.remove('on'); zombies = [];

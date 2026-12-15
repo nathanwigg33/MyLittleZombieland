@@ -515,20 +515,19 @@ function playLevel(L) {
   startRounds(lk, false, 'lvl');
 }
 function renderCampaign() {
-  const body = $('#cmpBody'), v = CMP.view; $('#cmpCoins').textContent = CP.coins.toLocaleString();
+  const body = $('#cmpBody'), v = CMP.view; $('#cmp').classList.toggle('lv', v === 'levels'); $('#cmpCoins').textContent = CP.coins.toLocaleString();
   $('#cmpTitle').textContent = v === 'shop' ? 'Shop' : v === 'result' ? `Level ${CMP.last ? CMP.last.L : ''}` : 'Campaign';
   $('#cmpBack').onclick = () => { sfx.tap(); if (v === 'shop') { CMP.view = CMP.from || 'levels'; renderCampaign() } else if (v === 'result') { CMP.view = 'levels'; renderCampaign() } else { closeCampaign(); if (GM === 'rounds') { sleeping = false; endRounds(true) } else showTitle() } };
   if (v === 'levels') {
     const D = levelDef(CMP.sel);
-    body.innerHTML = `<div class="cmpSel"><div class="si"><b>Level ${D.L} · ${ARENAS[D.arena]}</b><span>${D.goal}${CP.cleared[D.L] ? ' · cleared ✓' : ''}</span></div><button class="btn" id="cmpPlay">Play</button></div>
+    body.innerHTML = `<div class="cmpSel"><div class="si"><b>Level ${D.L} · ${ARENAS[D.arena]}</b><span>${D.goal}${CP.cleared[D.L] ? ' · cleared ✓' : ''}</span></div></div>
       <div class="cmpGrid">${Array.from({ length: 50 }, (_, i) => { const L = i + 1, lock = L > CP.max; return `<button data-l="${L}" class="${lock ? 'lock' : ''} ${CP.cleared[L] ? 'done' : ''} ${L % 10 === 0 ? 'boss' : ''} ${L === CMP.sel ? 'sel' : ''}">${L}${L % 10 === 0 ? '<small>BOSS</small>' : ''}</button>` }).join('')}</div>
-      <div class="cmpBtns"><button class="btn alt" id="cmpShop">Shop</button><button class="btn" id="cmpPlay2">Play level ${D.L}</button></div>
-      <button class="btn resetBtn" id="cmpReset">Restart campaign</button>`;
+      <div class="cmpBtns"><button class="btn resetBtn" id="cmpReset">Restart</button><button class="btn alt" id="cmpShop">Shop</button><button class="btn" id="cmpPlay2">Play level ${D.L}</button></div>`;
     body.querySelectorAll('.cmpGrid button').forEach(b => b.onclick = () => { const L = +b.dataset.l; if (L > CP.max) { sfx.no(); toast(`Beat level ${CP.max} first.`); return } sfx.tap(); CMP.sel = L; renderCampaign() });
-    $('#cmpPlay').onclick = $('#cmpPlay2').onclick = () => { sfx.tap(); playLevel(CMP.sel) };
+    $('#cmpPlay2').onclick = () => { sfx.tap(); playLevel(CMP.sel) };
     $('#cmpShop').onclick = () => { sfx.tap(); CMP.from = 'levels'; CMP.view = 'shop'; renderCampaign() };
     const rb = $('#cmpReset'); rb.onclick = () => {
-      if (!rb.classList.contains('armed')) { sfx.tap(); rb.classList.add('armed'); rb.textContent = 'Tap again to erase all levels, coins & upgrades'; clearTimeout(CMP.rt); CMP.rt = setTimeout(() => { if (rb.isConnected) { rb.classList.remove('armed'); rb.textContent = 'Restart campaign' } }, 3500); return }
+      if (!rb.classList.contains('armed')) { sfx.tap(); rb.classList.add('armed'); rb.textContent = 'Tap again to erase all'; clearTimeout(CMP.rt); CMP.rt = setTimeout(() => { if (rb.isConnected) { rb.classList.remove('armed'); rb.textContent = 'Restart' } }, 3500); return }
       clearTimeout(CMP.rt); try { localStorage.removeItem(SAVE) } catch (e) { } CP = null; loadCP(); saveCP(); CMP.sel = 1; CMP.last = null; sfx.buy(); toast('Campaign restarted. Good luck!'); renderCampaign() };
   } else if (v === 'result') {
     const r = CMP.last; if (!r) { CMP.view = 'levels'; return renderCampaign() }

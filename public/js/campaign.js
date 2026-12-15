@@ -48,16 +48,25 @@ const BOSSES = {
 function levelDef(L) {
   const p = (L - 1) % 10, d = Math.floor((L - 1) / 10), type = p === 9 ? 'boss' : L === 1 ? 'kill' : SEQ[(p + d * 2) % 9];
   const D = { L, arena: Math.min(4, d), type, n: 0, T: 0 };
-  if (type === 'kill') D.n = Math.round(10 + L * 2);
-  if (type === 'survive') D.T = Math.round(40 + L * 1.2);
+  if (type === 'kill') D.n = Math.round(16 + L * 2.4);
+  if (type === 'survive') D.T = Math.round(50 + L * 1.3);
   if (type === 'rescue') D.n = 2 + Math.floor(L / 15);
   if (type === 'supplies') D.n = 4 + Math.floor(L / 12);
   if (type === 'boss') D.boss = BOSSES[L];
   D.goal = type === 'kill' ? `Kill ${D.n} zombies` : type === 'survive' ? `Survive for ${fmtT(D.T)}` : type === 'rescue' ? `Rescue ${D.n} survivors` : type === 'supplies' ? `Grab ${D.n} supply crates` : `Boss: ${D.boss.n}`;
   return D;
 }
+// survivors look like regular people: random hair, skin and clothes
+const SURVC = {};
+function survFrames(seed) {
+  const hairs = ATMETA.char.hairs, look = { hair: hairs[seed % hairs.length], hairCol: (seed * 3 + 1) % LOOK.hairCols.length, skin: (seed * 7 + 2) % LOOK.skins.length, shirt: (seed * 5 + 3) % LOOK.shirts.length, pants: (seed * 2 + 1) % LOOK.pants.length }, key = JSON.stringify(look);
+  if (SURVC[key]) return SURVC[key]; const bf = bodyFn(look), hf = hairFn(look), out = {};
+  for (const anim of ['idle_s', 'walk']) { const body = AT['ch_body_' + anim]; if (!body) continue; const hair = AT['ch_hair_' + look.hair + '_' + anim] || [];
+    out[anim] = body.map((b, i) => { const c = mkc(b.width, b.height), g = c.getContext('2d'); g.drawImage(recolor(b, bf), 0, 0); if (hair[i]) g.drawImage(recolor(hair[i], hf), 0, 0); return c }) }
+  return SURVC[key] = out;
+}
 const fmtT = s => `${Math.floor(s / 60)}:${String(Math.max(0, Math.floor(s % 60))).padStart(2, '0')}`;
-const zhp = L => Math.round(4 + L * 1.25);
+const zhp = L => Math.round(6 + L * 1.4);
 
 // ---------- arenas ----------
 const GR = { grass: 0, road: 1, walk: 2, lot: 3, dirt: 4, court: 5, pad: 6, tile: 7, sand: 8 };
@@ -178,14 +187,18 @@ function setup() {
   R.maxhp = R.baseHp = 100 + 25 * (ch.hp || 0); state.health = R.maxhp; R.armor = .07 * (ch.armor || 0); R.spd = 1 + .05 * (ch.speed || 0); R.meleeMul = 1 + .4 * (ch.melee || 0);
   R.relMul = Math.pow(.88, pk.reload || 0); R.rof = Math.pow(.92, pk.rof || 0); R.luck = 1 + .5 * (pk.luck || 0); R.maxDrops = 4 + (pk.luck || 0) * 2; R.regenMul = 1 + .4 * (pk.medic || 0); R.regenDelay = 4 - .7 * (pk.medic || 0);
   if (pk.second) R.perks.second = 1;
-  const mkGun = id => { if (!id) return null; const lv = CP.guns[id] || 1, m = gunMul(lv), s = { id, n: 1, lv: 1, clv: lv, cm: m.cm, cmm: m.cmm, crl: m.crl }; s.mag = gMag(s); s.res = gRes(s); return s };
+  const mkGun = id => { if (!id) return null; const lv = CP.guns[id] || 1, m = gunMul(lv), s = { id, n: 1, lv: 1, clv: lv, cm: m.cm, cmm: m.cmm, crl: m.crl, crs: 1.5 }; s.mag = gMag(s); s.res = gRes(s); return s };
   state.inv = [{ id: 'bat', n: 1 }, mkGun(CP.load[0] || 'pistol'), mkGun(CP.load[1])]; state.sel = 1;
   R.cs = { kills: 0, spawned: 0, t: D.T, sp: 2, rescued: 0, got: 0, done: false, won: false, coins: 0, paid: false, bossT: 4, bossOut: false };
-  R.gad = Object.assign({}, CP.gad); R.nades = []; R.strikes = []; R.turrets = []; R.slams = []; R.gcd = 0;
+  R.gad = Object.assign({}, CP.gad); R.runners = []; R.nades = []; R.strikes = []; R.turrets = []; R.slams = []; R.gcd = 0;
   // rescue / supplies: put them well away from the start
-  const far = [], used = new Set(); for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) { if (World.solid(x, y) || World.objs[idx(x, y)] || Math.hypot(x - R.start[0], y - R.start[1]) < 8) continue; far.push([x, y]) }
+  const reach = new Uint8Array(W * H), st = [idx(Math.floor(R.start[0]), Math.floor(R.start[1]))]; reach[st[0]] = 1;
+  while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { if (!inb(a, b) || World.solid(a, b)) continue; const j = idx(a, b); if (!reach[j]) { reach[j] = 1; st.push(j) } } }
+  const tall = (x, y) => { const q = inb(x, y) && World.objs[idx(x, y)]; return q && ['bld', 'part', 'wild', 'md', 'fence'].includes(q.t) };
+  const open = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => inb(x + a, y + b) && reach[idx(x + a, y + b)]).length >= 2;
+  const far = [], used = new Set(); for (let y = 3; y < H - 3; y++) for (let x = 3; x < W - 3; x++) { if (World.solid(x, y) || World.objs[idx(x, y)] || !reach[idx(x, y)] || !open(x, y) || tall(x, y + 1) || tall(x, y + 2) || tall(x - 1, y + 1) || tall(x + 1, y + 1) || Math.hypot(x - R.start[0], y - R.start[1]) < 8) continue; far.push([x, y]) }
   const spot = () => { for (let k = 0; k < 200; k++) { const c = pick(far), key = c.join(); if (used.has(key) || [...used].some(u => { const [a, b] = u.split(',').map(Number); return Math.hypot(a - c[0], b - c[1]) < 6 })) continue; used.add(key); return c } return pick(far) };
-  if (D.type === 'rescue') for (let k = 0; k < D.n; k++) { const [x, y] = spot(); World.objs[idx(x, y)] = { t: 'surv', p: 0, v: k % 4 } }
+  if (D.type === 'rescue') for (let k = 0; k < D.n; k++) { const [x, y] = spot(); World.objs[idx(x, y)] = { t: 'surv', p: 0, v: k % 4, fr: survFrames(L * 7 + k * 13) } }
   if (D.type === 'supplies') for (let k = 0; k < D.n; k++) { const [x, y] = spot(); World.objs[idx(x, y)] = { t: 'sup' } }
   FF.dirty = 1;
   // gadget buttons
@@ -200,16 +213,16 @@ function setup() {
 }
 function renderGadgets() { const gb = $('#gadgets'); for (const b of gb.children) { const n = R.gad[b.dataset.g] || 0; b.style.display = n > 0 ? '' : 'none'; b.querySelector('b').textContent = n; b.classList.toggle('cd', R.gcd > 0) } }
 function spawnAt(x, y, kind) {
-  const L = R.round, hp = zhp(L), sprint = L >= 3 && Math.random() < Math.min(.55, (L - 2) * .015), jog = !sprint && Math.random() < .35, tank = kind === 'tank';
-  const z = { x: x + .5, y: y + .8, v: ri(0, ZFR.length - 1), kind: 'horde', run: sprint && !tank, hp: tank ? hp * 5 : hp, max: tank ? hp * 5 : hp, sp: (tank ? .7 : sprint ? 2.1 : jog ? 1.35 : .85 + Math.min(.2, L * .005)) * rnd(.92, 1.1), dir: 's', side: 1, at: rnd(0, 5), moving: false,
+  const L = R.round, hp = zhp(L), sprint = L >= 2 && Math.random() < Math.min(.6, .08 + L * .018), jog = !sprint && Math.random() < .45, tank = kind === 'tank';
+  const z = { x: x + .5, y: y + .8, v: ri(0, ZFR.length - 1), kind: 'horde', run: sprint && !tank, hp: tank ? hp * 5 : hp, max: tank ? hp * 5 : hp, sp: (tank ? .75 : sprint ? 2.2 : jog ? 1.45 : .95 + Math.min(.2, L * .005)) * rnd(.92, 1.1), dir: 's', side: 1, at: rnd(0, 5), moving: false,
     st: 'chase', wt: 0, wx: x, wy: y, atk: 0, wind: 0, stun: 0, flash: 0, kx: 0, ky: 0, groan: rnd(2, 8), spawn: .8, dmg: tank ? 75 : 50 };
   if (tank) { z.tank = 1; z.big = 1.35; z.tf = tintFn('tank', [.55, .85, .55], [0, 20, 0]) }
   zombies.push(z); return z;
 }
 function gateFar(minD) { const g = R.gates.filter(([x, y]) => !World.solid(x, y) && Math.hypot(x - player.x, y - player.y) > minD); return g.length ? pick(g) : pick(R.gates) }
-function spawn() { const [x, y] = gateFar(8); spawnAt(x, y, R.round >= 6 && Math.random() < Math.min(.15, (R.round - 5) * .006) ? 'tank' : null); return true }
+function spawn() { const [x, y] = gateFar(8); spawnAt(x, y, R.round >= 4 && Math.random() < Math.min(.18, .04 + (R.round - 4) * .006) ? 'tank' : null); return true }
 function spawnBoss() {
-  const D = CMP.def, B = D.boss, [x, y] = gateFar(12), hp = 150 + D.L * 16;
+  const D = CMP.def, B = D.boss, [x, y] = gateFar(12), hp = 220 + D.L * 20;
   const z = spawnAt(x, y); Object.assign(z, { kind: 'boss', boss: true, big: 1.7, hp, max: hp, sp: B.sp, run: false, dmg: 75, tf: tintFn('b' + D.L, B.mul, B.add), gear: GEARS[B.gear], sk: 3, bn: B.n });
   banner(`${B.n}!`, true); sfx.horde(); return z;
 }
@@ -218,15 +231,15 @@ function tintFn(key, mul, add) { const m = TINTS[key] || (TINTS[key] = new WeakM
 
 function update(dt) {
   const D = CMP.def, C = R.cs, L = D.L; if (C.done) return;
-  const alive = zombies.filter(z => !z.dead).length, cap = Math.min(38, 7 + Math.round(L * .8)), rate = Math.max(.35, 2.1 - L * .034);
+  const alive = zombies.filter(z => !z.dead).length, cap = Math.min(42, 10 + Math.round(L * .8)), rate = Math.max(.3, 1.5 - L * .028);
   // keep the zombies coming
   const want = D.type === 'kill' ? C.spawned < D.n : true;
-  C.sp -= dt; if (want && C.sp <= 0 && alive < cap) { spawn(); C.spawned++; C.sp = rate * rnd(.7, 1.25) * (D.type === 'boss' ? 1.6 : 1) }
+  C.sp -= dt; if (want && C.sp <= 0 && alive < cap) { const grp = L >= 2 && Math.random() < Math.min(.5, .2 + L * .01) ? ri(2, 3) : 1; for (let k = 0; k < grp && (D.type !== 'kill' || C.spawned < D.n); k++) { spawn(); C.spawned++ } C.sp = rate * grp * rnd(.7, 1.25) * (D.type === 'boss' ? 1.6 : 1) }
   if (D.type === 'boss' && !C.bossOut) { C.bossT -= dt; if (C.bossT <= 0) { C.boss = spawnBoss(); C.bossOut = true } }
   if (D.type === 'survive') C.t -= dt;
   // survivors: stand next to them
   if (D.type === 'rescue') World.objs.forEach((o, i) => { if (!o || o.t !== 'surv') return; const x = i % W, y = (i / W) | 0, near = Math.hypot(x + .5 - player.x, y + .6 - player.y) < 1.5;
-    o.p = near ? o.p + dt : Math.max(0, o.p - dt * .5); if (o.p >= 2) { World.objs[i] = null; FF.dirty = 1; C.rescued++; addCoins(10 + L, x + .5, y); sfx.perk(); chips(x + .5, y + .6, '#7cf07c', 10); toast(`Survivor rescued! (${C.rescued}/${D.n})`); hudSig = '' } });
+    o.p = near ? o.p + dt : Math.max(0, o.p - dt * .5); if (o.p >= 2) { World.objs[i] = null; FF.dirty = 1; const gt0 = R.gates.reduce((b, c) => Math.hypot(c[0] - x, c[1] - y) < Math.hypot(b[0] - x, b[1] - y) ? c : b); R.runners.push({ x: x + .5, y: y + .8, tx: gt0[0] + .5, ty: gt0[1] + .8, fr: o.fr, t: 0 }); C.rescued++; addCoins(10 + L, x + .5, y); sfx.perk(); chips(x + .5, y + .6, '#7cf07c', 10); toast(`Survivor rescued! (${C.rescued}/${D.n})`); hudSig = '' } });
   if (D.type === 'supplies') World.objs.forEach((o, i) => { if (!o || o.t !== 'sup') return; const x = i % W, y = (i / W) | 0; if (Math.hypot(x + .5 - player.x, y + .6 - player.y) < .8) { World.objs[i] = null; C.got++; addCoins(8 + L, x + .5, y); sfx.buy(); chips(x + .5, y + .6, '#f2c94c', 8); toast(`Supplies! (${C.got}/${D.n})`); hudSig = '' } });
   // bosses do their big moves
   for (const z of zombies) if (z.boss && !z.dead && z.spawn <= 0) bossThink(z, dt);
@@ -238,6 +251,7 @@ function update(dt) {
     if (best) { tu.a = Math.atan2(best.y - .4 - tu.y - .2, best.x - tu.x - .5); if (tu.cd <= 0) { tu.cd = .2; R.quietHit = true; hurtZombie(best, 1 + L * .45, false); R.quietHit = false; R.tracers.push({ x1: tu.x + .5 + Math.cos(tu.a) * .5, y1: tu.y + .2 + Math.sin(tu.a) * .5, x2: best.x, y2: best.y - .4, t: 0 }); tone(rnd(700, 900), .03, 'square', .015) } }
     if (tu.t <= 0) { World.place(tu.x, tu.y, null); FF.dirty = 1; poof(tu.x + .5, tu.y + .6) } }
   R.turrets = R.turrets.filter(tu => tu.t > 0);
+  for (const r of R.runners) { r.t += dt; const dx = r.tx - r.x, dy = r.ty - r.y, d = Math.hypot(dx, dy); if (d > .2) { r.x += dx / d * 4 * dt; r.y += dy / d * 4 * dt; r.dx = dx } } R.runners = R.runners.filter(r => r.t < 7 && Math.hypot(r.tx - r.x, r.ty - r.y) > .3);
   for (const s of R.slams) s.t += dt; R.slams = R.slams.filter(s => s.t < 1.2);
   // did we win?
   const B = C.boss, won = D.type === 'kill' ? C.kills >= D.n : D.type === 'survive' ? C.t <= 0 : D.type === 'rescue' ? C.rescued >= D.n : D.type === 'supplies' ? C.got >= D.n : (C.bossOut && B && B.dead);
@@ -292,11 +306,11 @@ function finish(won) {
 function winLevel() {
   finish(true); for (const z of zombies) if (!z.dead) { z.dead = 1; z.fade = 1; poof(z.x, z.y) }
   banner('Level cleared!', true); sfx.win(); renderGadgets();
-  setTimeout(() => { if (!R || GM !== 'rounds') return; sleeping = true; openCampaign('result') }, 2200);
+  const C = R.cs; setTimeout(() => { if (!R || GM !== 'rounds' || R.cs !== C) return; sleeping = true; openCampaign('result') }, 2200);
 }
 function gameOver() {
   sleeping = true; sfx.ko(); player.act = null; finish(false);
-  setTimeout(() => openCampaign('result'), 1000);
+  const C = R.cs; setTimeout(() => { if (R && R.cs === C) openCampaign('result') }, 1000);
 }
 function onEnd() { if (R && R.cs && !R.cs.paid) finish(false); $('#gadgets').classList.remove('on'); $('#bossBar').classList.remove('on') }
 
@@ -306,9 +320,11 @@ function drawGround(g, x0, y0, x1, y1, t) {
   const sx = Math.max(0, x0 * 16), sy = Math.max(0, y0 * 16), sw = Math.min(W * 16, (x1 + 1) * 16) - sx, sh = Math.min(H * 16, (y1 + 1) * 16) - sy;
   if (sw > 0 && sh > 0) g.drawImage(BAKE, sx, sy, sw, sh, sx, sy, sw, sh);
   if (R.canopy) { const [a, b, c, d] = R.canopy; g.fillStyle = 'rgba(20,14,30,.22)'; g.fillRect(a * 16 + 6, b * 16 + 6, (c - a + 1) * 16, (d - b + 1) * 16) }
+  drawRunners(g, t);
   for (const s of R.slams) { const k = Math.min(1, s.t / .9); g.strokeStyle = `rgba(255,60,40,${.5 + .4 * Math.sin(t * 20)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(s.x * 16, s.y * 16, s.r * 16 * k, s.r * 10 * k, 0, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,60,40,.15)'; g.fill() }
   for (const s of R.strikes) if (s.t < 1.4) { g.strokeStyle = `rgba(255,40,40,${.6 + .4 * Math.sin(t * 16)})`; g.lineWidth = 2; g.beginPath(); g.ellipse(s.x * 16, s.y * 16, 36, 22, 0, 0, 7); g.stroke(); g.beginPath(); g.moveTo(s.x * 16 - 8, s.y * 16); g.lineTo(s.x * 16 + 8, s.y * 16); g.moveTo(s.x * 16, s.y * 16 - 6); g.lineTo(s.x * 16, s.y * 16 + 6); g.stroke() }
 }
+function drawRunners(g, t) { for (const r of R.runners) drawChar(g, r.fr, 'walk', Math.floor(r.t * 12), r.x * 16, r.y * 16 - 3, r.dx < 0, true) }
 function drawWorld(g, t) {
   // the gas station canopy, a roof over the pumps
   if (R.canopy) { const [a, b, c, d] = R.canopy, X = a * 16, Y = b * 16 - 26, w = (c - a + 1) * 16, h = (d - b + 1) * 16; g.globalAlpha = .62; g.fillStyle = INK; g.fillRect(X - 1, Y - 1, w + 2, h + 2); g.fillStyle = '#e8e2d4'; g.fillRect(X, Y, w, h); g.fillStyle = '#c8321e'; g.fillRect(X, Y + h - 6, w, 6); g.fillStyle = '#fff'; g.fillRect(X, Y + h - 4, w, 1); g.globalAlpha = 1; MART.sign(g, 'GAS', X + w / 2, Y + h - 16, '#c8321e', '#fff8e8') }
@@ -318,14 +334,13 @@ function drawWorld(g, t) {
 function lights(lamp, x0, y0, x1, y1) {
   for (const [x, y] of R.lamps) if (x > x0 - 6 && x < x1 + 6 && y > y0 - 6 && y < y1 + 6) lamp(x, y, 58, .75);
   for (const tu of R.turrets) lamp(tu.x + .5, tu.y + .2, 26, .5);
-  World.objs.forEach((o, i) => { if (o && (o.t === 'surv' || o.t === 'sup')) lamp(i % W + .5, ((i / W) | 0) + .3, 30, .6) });
+  World.objs.forEach((o, i) => { if (o && (o.t === 'surv' || o.t === 'sup')) lamp(i % W + .5, ((i / W) | 0) + .1, o.t === 'surv' ? 40 : 30, .7) });
 }
 function drawObj(g, o, x, y, t) {
   const cx = x * 16 + 8, by = y * 16 + 16, P = (c, a, b, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(cx + a, by + b, w, h) }, M = MART;
-  if (o.t === 'surv') { M.soft(g, cx, by - 1, 6, 2); const cols = [['#3a8ad8', '#5a3a22'], ['#e8913a', '#2a2a30'], ['#7cbf5a', '#c8a060'], ['#c8a8ff', '#8a5a2a']][o.v], wave = Math.round(Math.sin(t * 8 + x) * 2);
-    P(INK, -4, -4, 3, 4); P(INK, 1, -4, 3, 4); P('#3a3a44', -3, -3, 1, 3); P('#3a3a44', 2, -3, 1, 3); P(INK, -5, -14, 10, 11); P(cols[0][0], -4, -13, 8, 9); P(INK, -4, -21, 8, 8); P('#f0c8a0', -3, -20, 6, 6); P(cols[0][1], -4, -22, 8, 3); P(INK, -2, -17, 1, 1); P(INK, 1, -17, 1, 1);
-    P(INK, 5, -20 + wave, 2, 8); P('#f0c8a0', 5, -21 + wave, 2, 2); P(INK, -6, -12, 2, 6);
-    if (o.p > 0) { g.strokeStyle = '#7cf07c'; g.lineWidth = 2; g.beginPath(); g.arc(cx, by - 30, 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, o.p / 2)); g.stroke() } else { P(INK, -2, -34, 5, 9); P('#ffe86a', -1, -33, 3, 5); P('#ffe86a', -1, -27, 3, 2); if (Math.sin(t * 5) > 0) P('#fff', -1, -33, 1, 2) } return true }
+  if (o.t === 'surv') { const bob = Math.round(Math.sin(t * 6 + x) * 1.5); drawChar(g, o.fr, 'idle_s', Math.floor(t * 6 + x), cx, by - 3, false, true);
+    if (o.p > 0) { g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.arc(cx, by - 34, 6, 0, 7); g.stroke(); g.strokeStyle = '#7cf07c'; g.lineWidth = 2; g.beginPath(); g.arc(cx, by - 34, 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, o.p / 2)); g.stroke() }
+    else { M.sign(g, 'HELP!', cx, by - 40 + bob, '#e8413a', '#fff8e8', 'rgba(255,200,150,.3)'); P(INK, -1, -30 + bob, 3, 3); P('#e8413a', 0, -30 + bob, 1, 2) } return true }
   if (o.t === 'sup') { const bob = Math.round(Math.sin(t * 3 + x) * 1.5); g.fillStyle = `rgba(255,230,140,${.25 + .15 * Math.sin(t * 4)})`; g.beginPath(); g.ellipse(cx, by - 3, 9, 3, 0, 0, 7); g.fill(); M.box(g, cx - 7, by - 3 + bob, 14, 9, 4, '#7a9a4a'); P('#f4efe4', -1, -12 + bob, 2, 9); P('#f4efe4', -6, -8 + bob, 12, 2); P('#e8413a', -2, -9 + bob, 4, 3); return true }
   if (o.t === 'turret') { const tu = R.turrets.find(q => q.x === x && q.y === y), a = tu ? tu.a : 0; M.soft(g, cx, by - 1, 7, 2); M.box(g, cx - 6, by - 1, 12, 5, 4, '#5a6070'); P(INK, -4, -14, 8, 6); P('#8a909c', -3, -13, 6, 4);
     g.save(); g.translate(cx, by - 11); g.rotate(a); g.fillStyle = INK; g.fillRect(0, -2, 10, 4); g.fillStyle = '#c8ccd2'; g.fillRect(1, -1, 8, 2); g.restore(); if (tu && tu.t < 5 && Math.sin(t * 12) > 0) P('#ef5a3c', -1, -16, 2, 2); else P('#7cf07c', -1, -16, 2, 2); return true }

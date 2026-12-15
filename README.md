@@ -67,9 +67,9 @@ Tap **Town Rounds**, then pick **Dead Mall**: an abandoned shopping mall about 3
 
 ## Campaign (50 levels)
 Tap **Campaign · 50 levels** on the title screen. Each level is a short fight in one of five small arenas: **Maple Street** (levels 1–10), **Gas Station** (11–20), **Schoolyard** (21–30), **Junkyard** (31–40) and **Hospital** (41–50).
-- **Mixed goals:** kill a set number of zombies, survive a timer, rescue survivors (stand next to them for 2 seconds), or grab supply crates.
+- **Mixed goals:** kill a set number of zombies, survive a timer, rescue survivors (stand next to them for 2 seconds, then they run for it), or grab supply crates.
 - **Bosses on every 10th level:** Big Bertie, Grease Monkey, Coach Krunch, the Scrap King and Patient Zero. They charge at you, slam the ground (get out of the red circle!) or call for backup.
-- **It gets harder:** zombies get tougher, faster and more numerous, and big slow **tank** zombies show up from level 6.
+- **It gets harder:** zombies get tougher, faster and more numerous, runners show up from level 2, zombies come in groups, and big slow **tank** zombies show up from level 4. You probably won't beat every level on the first try: that's what the shop is for.
 - **Coins:** every zombie, survivor and crate gives coins, and you **keep them even when you lose**. Winning adds a level bonus (×1.5 the first time).
 - **The shop** (between levels): 
   - **Guns:** buy 20 guns and upgrade each one 5 times (more damage, bigger mags, faster reloads). Choose the 2 you take into a level.

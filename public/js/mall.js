@@ -203,7 +203,7 @@ function died(z) {
 }
 function freeNear(fx, fy) { let best = null, bd = 1e9; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (World.objs[idx(x, y)] || R.fl[idx(x, y)] < F.hall) continue; const d = Math.hypot(x + .5 - fx, y + .5 - fy); if (d < bd) { bd = d; best = [x, y] } } return best }
 function killBy(z, how) {
-  z.dead = 1; z.fade = 1; poof(z.x, z.y); if (z.kind === 'horde') R.killed++; rOnKill(z, false);
+  z.dead = 1; killFx(z, true, 999); if (z.kind === 'horde') R.killed++; rOnKill(z, false);
   if (how === 'train' && R.ee.chime && !R.ee.card) { R.ee.tickets++; floats.push({ x: z.x, y: z.y - 1.4, t: 0, txt: '+1 ticket' }); if (R.ee.tickets === 20) sfx.boxDone() }
 }
 

@@ -40,7 +40,7 @@ const MELEE = { machete: { n: 'Machete', wall: 1500, unlock: 3 } };
 // the Upgrade Anvil: each gun can be upgraded twice
 const UPG = { ranger: 'Ranger Elite', warhawk: 'Thunderhawk', burst: 'Triple Threat', sniper: 'Eagle Eye', minigun: 'Meat Grinder', raygun: 'Ray Blaster X', frost: 'Blizzard', nailgun: 'Nail Storm', blunder: 'Big Bang', pistol: 'Peacemaker', shotgun: 'Double Trouble', revolver: 'Hand Cannon', smg: 'Typewriter', rifle: 'Thunder Lever', pump: 'Boomstick', lmg: 'Bertha Deluxe', crossbow: 'Heartseeker', flamer: "Dragon's Breath", boomtube: 'Doom Tube', zapper: 'Mega Zapper' };
 const LVL = [null, { dm: 1, mm: 1 }, { dm: 2.2, mm: 1.5 }, { dm: 3.6, mm: 2 }], PAP_COST = [0, 5000, 8000];
-const gMag = s => Math.ceil(GUNS[s.id].mag * LVL[s.lv || 1].mm * (s.cmm || 1)), gRes = s => Math.ceil(GUNS[s.id].res * LVL[s.lv || 1].mm * (s.cmm || 1));
+const gMag = s => Math.ceil(GUNS[s.id].mag * LVL[s.lv || 1].mm * (s.cmm || 1)), gRes = s => Math.ceil(GUNS[s.id].res * LVL[s.lv || 1].mm * (s.cmm || 1) * (s.crs || 1));
 const gName = s => (s.lv || 1) === 1 ? GUNS[s.id].n : UPG[s.id] + ((s.lv || 1) === 3 ? ' ★' : '');
 // what the Mystery Box can give: every gun can show up in any round (the strongest ones are a bit rarer)
 function boxPool() {
@@ -602,7 +602,7 @@ function powerUp(k) {
   if (k === 'ammo') for (const s of state.inv) if (s && GUNS[s.id]) { s.res = gRes(s); s.mag = gMag(s) }
   if (k === 'insta') R.insta = 20;
   if (k === 'double') R.dbl = 20;
-  if (k === 'nuke') { shake(.5); for (const z of zombies) if (!z.dead && z.spawn <= 0 && !z.captain && !z.boss) { z.dead = 1; z.fade = 1; poof(z.x, z.y); R.kills++ } addPoints(400) }
+  if (k === 'nuke') { shake(.5); for (const z of zombies) if (!z.dead && z.spawn <= 0 && !z.captain && !z.boss) { z.dead = 1; killFx(z, false, 999); R.kills++ } addPoints(400) }
   if (k === 'carpenter') { World.objs.forEach(o => { if (o && o.t === 'win') o.hp = 6 }); FF.dirty = 1; addPoints(200) }
   hudSig = '';
 }

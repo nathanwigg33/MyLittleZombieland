@@ -174,7 +174,7 @@ function bayUpdate(dt) {
     for (const q of zombies) {
       if (q.dead || q.spawn > 0 || q.captain) continue;
       if (R.trapCells.some(([x, y]) => Math.floor(q.x) === x && Math.floor(q.y - .1) === y)) {
-        q.dead = 1; q.fade = 1; poof(q.x, q.y); R.kills++; if (q.kind === 'horde') R.killed++;
+        q.dead = 1; killFx(q, false, 999); R.kills++; if (q.kind === 'horde') R.killed++;
         // hidden: once the boathouse is open, the trap "collects" zombies; enough of them and something washes up
         if (R.ee.shed && !R.ee.wheel) { R.ee.trapKills++; if (R.ee.trapKills >= 15) { R.ee.wheel = true; World.place(11, 29, { t: 'bpart', k: 'wheel' }); sfx.powerup(); toast('Something washed up by the pier…') } }
       }

@@ -442,7 +442,7 @@ function zMove(z, mx, my, dt) {
 function updateZombies(dt) {
   const anyChase = zombies.some(z => !z.dead && z.st === 'chase'); if (anyChase || !FF.field) updateField(dt);
   for (const z of zombies) {
-    if (z.dead) { z.fade = (z.fade || 1) - dt * 2; continue }
+    if (z.dead) { z.fade = (z.fade || 1) - dt * (z.dvx !== undefined ? 1.4 : 2); continue }
     if (z.spawn > 0) { z.spawn -= dt; continue }
     z.flash = Math.max(0, z.flash - dt); if (z.slow) z.slow = Math.max(0, z.slow - dt);
     // knockback
@@ -497,7 +497,7 @@ function hurtZombie(z, dmg, melee) {
   if (z.kind === 'roam') z.st = 'chase'; if (!quiet) { sfx.bonk(); chips(z.x, z.y - .4, '#8fd06a', 5); shake(.12) }
   if (!quiet) floats.push({ x: z.x, y: z.y - 1.4, t: 0, txt: '-' + Math.max(1, Math.round(dmg)) });
   if (z.hp <= 0) {
-    z.dead = 1; z.fade = 1; poof(z.x, z.y); state.stats.kills++; sfx.poof();
+    z.dead = 1; z.fade = 1; killFx(z, melee, dmg); state.stats.kills++; sfx.poof();
     if (GM === 'rounds') { rOnKill(z, melee); return }
     if (z.kind === 'horde' && state.horde) state.horde.killed++;
     if (Math.random() < .5) drop('scrap', 1, z.x, z.y - .2); if (Math.random() < .14) drop(Math.random() < .25 ? 'seed_cabbage' : pick(['seed_radish', 'seed_carrot']), 1, z.x, z.y - .2); if (Math.random() < .25) drop('fiber', 1, z.x, z.y - .2);
@@ -510,8 +510,28 @@ function hurtPlayer(z) {
   if (state.health <= 0) knockedOut();
 }
 function poof(x, y) { for (let k = 0; k < 14; k++) parts.push({ x: x + rnd(-.3, .3), y, z: rnd(.2, 1), vx: rnd(-1, 1), vy: rnd(-.4, .4), vz: rnd(.5, 2), col: pick(['#a8d88a', '#7cbf5a', '#d8f0c0', '#5a8a4a']), life: rnd(.4, .9), smoke: 1 }) }
+// ---------- kill effects: the zombie gets knocked flying, tips over and splats ----------
+const KFX = { rings: [], splats: [], combo: 0, last: -9 };
+function killFx(z, melee, dmg) {
+  const d = Math.hypot(z.x - player.x, z.y - player.y) || 1, hard = melee || dmg >= (z.max || 1) * .8;
+  z.dvx = (z.x - player.x) / d * (hard ? 1.3 : 1); z.dvy = (z.y - player.y) / d * (hard ? 1.3 : 1); z.spin = z.dvx >= 0 ? 1 : -1; z.fade = 1; z.flash = 0; z.stun = 0;
+  const gc = z.tank || z.boss ? ['#5a8a3a', '#3a6a2a', '#a8d88a'] : ['#8fd06a', '#5aa83a', '#c8f0a0', '#3a7a2a'];
+  for (let k = 0; k < (z.big ? 30 : 18); k++) { const a = Math.atan2(z.dvy, z.dvx) + rnd(-1.3, 1.3), sp = rnd(1, 4.2); parts.push({ x: z.x + rnd(-.2, .2), y: z.y - .1, z: rnd(.3, .9), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .6, vz: rnd(1, 3.5), col: k % 7 === 0 ? '#f4efe4' : pick(gc), life: rnd(.35, .8) }) }
+  KFX.rings.push({ x: z.x, y: z.y - .45, t0: GT, big: !!z.big || hard });
+  const n = ri(4, 7), blobs = []; for (let k = 0; k < n; k++) { const a = Math.atan2(z.dvy, z.dvx) + rnd(-1, 1), r = rnd(0, 1.1); blobs.push([Math.cos(a) * r * 9, Math.sin(a) * r * 5, rnd(2, 4.5)]) }
+  KFX.splats.push({ x: z.x + z.dvx * .5, y: z.y + z.dvy * .3, t0: GT, b: blobs, s: z.big || 1, col: z.tank || z.boss ? '58,96,40' : '78,128,52' }); if (KFX.splats.length > 40) KFX.splats.shift();
+  if (GM === 'rounds') { KFX.combo = GT - KFX.last < .8 ? KFX.combo + 1 : 1; KFX.last = GT; if (KFX.combo >= 2) floats.push({ x: player.x, y: player.y - 2.2, t: 0, txt: ['', '', 'Double!', 'Triple!', 'Quad!', 'Rampage!'][Math.min(5, KFX.combo)] + (KFX.combo > 5 ? ' x' + KFX.combo : '') }) }
+  if (hard) shake(.18);
+}
+function drawKillFx(g) {
+  KFX.splats = KFX.splats.filter(s => GT - s.t0 < 12); KFX.rings = KFX.rings.filter(r => GT - r.t0 < .35);
+  for (const s of KFX.splats) { const age = GT - s.t0, grow = Math.min(1, age / .15), a = .55 * Math.min(1, (12 - age) / 3); g.fillStyle = `rgba(${s.col},${a})`;
+    for (const [bx, by, r] of s.b) { g.beginPath(); g.ellipse(s.x * 16 + bx * grow * s.s, s.y * 16 + by * grow * s.s, r * grow * s.s, r * .6 * grow * s.s, 0, 0, 7); g.fill() } }
+  for (const r of KFX.rings) { const k = (GT - r.t0) / .35, rad = (r.big ? 16 : 11) * (.3 + k); g.strokeStyle = `rgba(255,255,235,${.9 * (1 - k)})`; g.lineWidth = 2.5 * (1 - k) + .5; g.beginPath(); g.ellipse(r.x * 16, r.y * 16, rad, rad * .75, 0, 0, 7); g.stroke();
+    if (k < .5) { g.fillStyle = `rgba(255,255,220,${.6 * (1 - k * 2)})`; for (let q = 0; q < 6; q++) { const a = q * 1.047 + r.t0, l = rad * 1.3; g.fillRect(Math.round(r.x * 16 + Math.cos(a) * l) - 1, Math.round(r.y * 16 + Math.sin(a) * l * .75) - 1, 2, 2) } } }
+}
 function drawZombie(g, z) {
-  const fx = z.x * 16, fy = z.y * 16, alpha = z.dead ? clamp(z.fade, 0, 1) : z.spawn > 0 ? 1 - z.spawn / .8 : 1;
+  const fx = z.x * 16, fy = z.y * 16, dying = z.dead && z.dvx !== undefined, dp = dying ? clamp(1 - z.fade, 0, 1) : 0, alpha = dying ? clamp(z.fade * 3, 0, 1) : z.dead ? clamp(z.fade, 0, 1) : z.spawn > 0 ? 1 - z.spawn / .8 : 1;
   g.globalAlpha = alpha; if (z.big) { g.save(); g.translate(fx, fy); g.scale(z.big, z.big); g.translate(-fx, -fy) }
   g.fillStyle = 'rgba(30,20,10,.25)'; g.beginPath(); g.ellipse(fx, fy, 5, 2, 0, 0, 7); g.fill();
   const fr = (z.run ? ZFRR : ZFR)[z.v]; let anim, i;
@@ -522,9 +542,11 @@ function drawZombie(g, z) {
   const frames = fr[anim], c = frames[((i % frames.length) + frames.length) % frames.length];
   const m = ATMETA.char, a = m.anims[anim], dx = m.feetX - a.ox, dy = m.feetY - a.oy, X = Math.round(fx + ldx * ln + wob), Y = Math.round(fy + ldy * ln + sp);
   if (sp) { g.save(); g.beginPath(); g.rect(X - 20, Y - 40, 40, 40); g.clip() }
-  const img = z.flash > 0 ? whiteOf(c) : z.tf ? z.tf(c) : z.captain ? capOf(c) : z.boss ? bossOf(c) : z.slow > 0 ? (frostC.get(c) || (frostC.set(c, tintCanvas(c, [.6, .8, 1.3], [20, 40, 70])), frostC.get(c))) : c;
+  if (dying) { const fl = Math.min(1, dp * 1.6), hop = Math.sin(fl * Math.PI) * 10, ang = z.spin * Math.min(1, dp * 1.8) * 1.55, sy = dp > .6 ? 1 - (dp - .6) * .8 : 1; g.save(); g.translate(X + z.dvx * fl * 16, Y + z.dvy * fl * 8 - hop); g.rotate(ang); g.scale(1, sy); g.translate(-X, -Y) }
+  const img = ((z.flash > 0 && !z.dead) || (dying && dp < .07)) ? whiteOf(c) : z.tf ? z.tf(c) : z.captain ? capOf(c) : z.boss ? bossOf(c) : z.slow > 0 ? (frostC.get(c) || (frostC.set(c, tintCanvas(c, [.6, .8, 1.3], [20, 40, 70])), frostC.get(c))) : c;
   if (flip) { g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(img, -dx, Y - dy); g.restore() } else g.drawImage(img, X - dx, Y - dy);
   if (z.captain) drawCapHat(g, X, Y); if (z.gear) z.gear(g, z, X, Y); else if (z.boss && typeof drawBossGear === 'function') drawBossGear(g, z, X, Y);
+  if (dying) g.restore();
   if (sp) g.restore();
   // little glowing eyes at night
   if (!z.dead && dayLight()[0] > .4 && z.dir !== 'n') { g.fillStyle = '#e8ff7a'; const ex = z.dir === 's' ? [X - 2, X + 1] : z.dir === 'l' ? [X - 3] : [X + 2]; for (const e of ex) g.fillRect(e, Y - 13, 1, 1) }
@@ -820,7 +842,7 @@ function render() {
   if (!World.ground) return;
   bx.translate(-cx, -cy); bx2.translate(-cx, -cy);
   const x0 = Math.floor(cx / 16) - 1, y0 = Math.floor(cy / 16) - 1, x1 = Math.ceil((cx + bw) / 16) + 1, y1 = Math.ceil((cy + bh) / 16) + 2;
-  const MMap = curMap(); if (MMap && MMap.drawGround) MMap.drawGround(bx, x0, y0, x1, y1, GT); else { drawTerrain(bx, x0, y0, x1, y1, GT); drawSoil(bx, x0, y0, x1, y1) }
+  const MMap = curMap(); if (MMap && MMap.drawGround) MMap.drawGround(bx, x0, y0, x1, y1, GT); else { drawTerrain(bx, x0, y0, x1, y1, GT); drawSoil(bx, x0, y0, x1, y1) } drawKillFx(bx);
   if (GM === 'rounds' && R && R.map === 'bay') bayDrawGround(bx, x0, y0, x1, y1, GT);
   const showPlayer = player && mode === 'play';
   if (showPlayer && !player.act && !dlgOpen && GM !== 'rounds') {

@@ -477,7 +477,7 @@ function hud() {
   $('#rRound').innerHTML = `<span class="rangeT">Lv ${D.L}</span>`;
   const txt = D.type === 'kill' ? `Zombies: ${Math.min(C.kills, D.n)} / ${D.n}` : D.type === 'survive' ? `Survive: ${fmtT(Math.max(0, C.t))}` : D.type === 'escort' ? `Survivors safe: ${C.rescued} / ${D.n}${R.fol.length ? ` · ${R.fol.length} following you` : ''}` : D.type === 'fuel' ? (C.fill > 0 ? `Van filling up: ${Math.ceil(C.fill)}s` : `Gas cans: ${C.got} / ${D.n}${R.carry ? ' · carrying one!' : ''}`) : D.type === 'defend' ? `Defend: ${fmtT(Math.max(0, C.t))} · Radio ${Math.max(0, Math.ceil(R.radio.hp / R.radio.max * 100))}%` : C.boss && !C.boss.dead ? `Defeat ${D.boss.n}` : `${D.boss.n} is coming…`;
   const nx = $('#rNext'); nx.classList.add('on'); nx.textContent = C.done ? (C.won ? 'Level cleared!' : 'Level failed') : txt;
-  $('#rPts').innerHTML = `<b class="cn">${Math.round(C.coins)}</b>`;
+  $('#rPts').innerHTML = `<b class="cn"><i class="coinI"></i>${Math.round(C.coins)}</b>`;
   const B = C.boss, bb = $('#bossBar'); if (B && !B.dead) { bb.classList.add('on'); bb.querySelector('span').textContent = D.boss.n; bb.querySelector('i').style.width = Math.max(0, B.hp / B.max * 100) + '%' } else bb.classList.remove('on');
 }
 const pauseLabel = () => `Paused · Level ${CMP.def.L} · ${CMP.def.goal}`;
@@ -522,10 +522,14 @@ function renderCampaign() {
     const D = levelDef(CMP.sel);
     body.innerHTML = `<div class="cmpSel"><div class="si"><b>Level ${D.L} · ${ARENAS[D.arena]}</b><span>${D.goal}${CP.cleared[D.L] ? ' · cleared ✓' : ''}</span></div><button class="btn" id="cmpPlay">Play</button></div>
       <div class="cmpGrid">${Array.from({ length: 50 }, (_, i) => { const L = i + 1, lock = L > CP.max; return `<button data-l="${L}" class="${lock ? 'lock' : ''} ${CP.cleared[L] ? 'done' : ''} ${L % 10 === 0 ? 'boss' : ''} ${L === CMP.sel ? 'sel' : ''}">${L}${L % 10 === 0 ? '<small>BOSS</small>' : ''}</button>` }).join('')}</div>
-      <div class="cmpBtns"><button class="btn alt" id="cmpShop">Shop</button><button class="btn" id="cmpPlay2">Play level ${D.L}</button></div>`;
+      <div class="cmpBtns"><button class="btn alt" id="cmpShop">Shop</button><button class="btn" id="cmpPlay2">Play level ${D.L}</button></div>
+      <button class="btn resetBtn" id="cmpReset">Restart campaign</button>`;
     body.querySelectorAll('.cmpGrid button').forEach(b => b.onclick = () => { const L = +b.dataset.l; if (L > CP.max) { sfx.no(); toast(`Beat level ${CP.max} first.`); return } sfx.tap(); CMP.sel = L; renderCampaign() });
     $('#cmpPlay').onclick = $('#cmpPlay2').onclick = () => { sfx.tap(); playLevel(CMP.sel) };
     $('#cmpShop').onclick = () => { sfx.tap(); CMP.from = 'levels'; CMP.view = 'shop'; renderCampaign() };
+    const rb = $('#cmpReset'); rb.onclick = () => {
+      if (!rb.classList.contains('armed')) { sfx.tap(); rb.classList.add('armed'); rb.textContent = 'Tap again to erase all levels, coins & upgrades'; clearTimeout(CMP.rt); CMP.rt = setTimeout(() => { if (rb.isConnected) { rb.classList.remove('armed'); rb.textContent = 'Restart campaign' } }, 3500); return }
+      clearTimeout(CMP.rt); try { localStorage.removeItem(SAVE) } catch (e) { } CP = null; loadCP(); saveCP(); CMP.sel = 1; CMP.last = null; sfx.buy(); toast('Campaign restarted. Good luck!'); renderCampaign() };
   } else if (v === 'result') {
     const r = CMP.last; if (!r) { CMP.view = 'levels'; return renderCampaign() }
     const next = Math.min(50, r.L + 1);
@@ -543,7 +547,7 @@ function renderShop(body) {
   const tab = CMP.tab, T = (k, n) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`, pips = (lv, max) => `<div class="pips">${Array.from({ length: max }, (_, i) => `<i class="${i < lv ? 'f' : ''}"></i>`).join('')}</div>`;
   let html = `<div class="tabs">${T('guns', 'Guns')}${T('perks', 'Perks')}${T('gad', 'Gadgets')}${T('you', 'You')}</div>`;
   const row = (icon, name, desc, extra, btns, cls) => `<div class="srow ${cls || ''}"><img src="${iconURL(icon)}"><div class="sd"><b>${name}</b><span>${desc}</span>${extra || ''}</div><div class="sb">${btns}</div></div>`;
-  const cost = c => `<span style="font-weight:900">${c.toLocaleString()}</span>`;
+  const cost = c => `<i class="coinI"></i><span style="font-weight:900">${c.toLocaleString()}</span>`;
   if (tab === 'guns') {
     html += `<div class="loadout">Taking: ${[0, 1].map(i => { const id = CP.load[i]; return `<div class="slot">${id ? `<img src="${iconURL('ic_' + id)}" style="width:20px;height:20px;image-rendering:pixelated">${GUNS[id].n}` : '<span style="opacity:.5">empty</span>'}</div>` }).join('')}</div>`;
     for (const [id, price] of GSHOP) { const g = GUNS[id], lv = CP.guns[id] || 0, eq = CP.load.includes(id), m = gunMul(Math.max(1, lv));

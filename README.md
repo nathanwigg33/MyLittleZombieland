@@ -75,6 +75,7 @@ Tap **Campaign · 50 levels** on the title screen. Each level is a short fight i
 - **Bosses on every 10th level:** Big Bertie, Grease Monkey, Coach Krunch, the Scrap King and Patient Zero. They charge at you, slam the ground (get out of the red circle!) or call for backup.
 - **Special zombies:** purple **Spitters** stop at a distance and lob acid that leaves burning puddles (from level 3). Yellow **Boomers** run at you and explode, so shoot them from far away; the blast hurts other zombies too (from level 5).
 - **It gets harder:** zombies get tougher, faster and more numerous, runners show up from level 2, zombies come in groups, and big slow **tank** zombies show up from level 4. Your health only heals slowly, and power-ups are rare. You probably won't beat every level on the first try: that's what the shop is for.
+- **Restart:** the "Restart campaign" button under the level grid wipes your levels, coins and upgrades so you can start fresh (tap twice to confirm).
 - **Coins:** every zombie, survivor and crate gives coins, and you **keep them even when you lose**. Winning adds a level bonus (×1.5 the first time).
 - **The shop** (between levels): 
   - **Guns:** buy 20 guns and upgrade each one 5 times (more damage, bigger mags, faster reloads). Choose the 2 you take into a level.

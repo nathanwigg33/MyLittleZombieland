@@ -236,6 +236,7 @@ function spawnAt(x, y, kind) {
   zombies.push(z); return z;
 }
 function gateFar(minD) { const g = R.gates.filter(([x, y]) => !World.solid(x, y) && Math.hypot(x - player.x, y - player.y) > minD); return g.length ? pick(g) : pick(R.gates) }
+function gateNear(minD) { const g = R.gates.filter(([x, y]) => !World.solid(x, y) && Math.hypot(x - player.x, y - player.y) > minD).sort((a, b) => Math.hypot(a[0] - player.x, a[1] - player.y) - Math.hypot(b[0] - player.x, b[1] - player.y)); return g.length ? pick(g.slice(0, 2)) : pick(R.gates) }
 function spawn() { const [x, y] = gateFar(8), L = R.round, r = Math.random();
   // a few specials: tanks, then spitters (only 1-3 alive at once), then boomers
   const pT = L >= 4 ? Math.min(.12, .03 + (L - 4) * .004) : 0, pS = L >= 3 ? Math.min(.07, .035 + L * .0008) : 0, pB = L >= 5 ? Math.min(.09, .04 + L * .001) : 0;
@@ -270,8 +271,13 @@ function update(dt) {
   const D = CMP.def, C = R.cs, L = D.L; if (C.done) return;
   const alive = zombies.filter(z => !z.dead).length, cap = Math.min(64, 14 + Math.round(L * 1.15)), rate = Math.max(.12, 1.05 - L * .02);
   // keep the zombies coming
-  const want = D.type === 'kill' ? C.spawned < D.n : true;
-  C.sp -= dt; if (want && C.sp <= 0 && alive < cap) { const grp = L >= 2 && Math.random() < Math.min(.7, .2 + L * .012) ? ri(2, 3 + Math.floor(L / 12)) : 1; for (let k = 0; k < grp && (D.type !== 'kill' || C.spawned < D.n); k++) { spawn(); C.spawned++ } C.sp = rate * grp * rnd(.7, 1.25) * (D.type === 'boss' ? 1.6 : 1) }
+  // kill levels: keep spawning until kills + zombies still out there covers the goal, so a zombie lost any way gets replaced
+  const need = () => D.n - C.kills - zombies.filter(z => !z.dead && !z.boss).length;
+  const want = D.type === 'kill' ? need() > 0 : true;
+  C.sp -= dt; if (want && C.sp <= 0 && alive < cap) { const grp = L >= 2 && Math.random() < Math.min(.7, .2 + L * .012) ? ri(2, 3 + Math.floor(L / 12)) : 1; for (let k = 0; k < grp && (D.type !== 'kill' || need() > 0); k++) { spawn(); C.spawned++ } C.sp = rate * grp * rnd(.7, 1.25) * (D.type === 'boss' ? 1.6 : 1) }
+  // stragglers: a zombie that hasn't gotten closer to you in 9 seconds (stuck behind something, wiggling) comes back in at a nearby gate
+  for (const z of zombies) { if (z.dead || z.spawn > 0 || z.boss) continue; const d = Math.hypot(z.x - player.x, z.y - player.y);
+    if (z.best === undefined || d < z.best - .8) { z.best = d; z.pt = 0 } else if ((z.pt += dt) > 9 && d > (z.spit ? 9 : 5)) { const [x, y] = gateNear(6); z.x = x + .5; z.y = y + .8; z.best = undefined; z.sx = undefined; z.chg = null; parts.push({ x: z.x, y: z.y, z: .3, vx: 0, vy: 0, vz: 1, col: '#8ab83a', life: .4, smoke: 1 }) } }
   if (D.type === 'boss' && !C.bossOut) { C.bossT -= dt; if (C.bossT <= 0) { C.boss = spawnBoss(); C.bossOut = true } }
   if (D.type === 'survive' || D.type === 'defend') C.t -= dt;
   // escort: freed survivors follow you to the van

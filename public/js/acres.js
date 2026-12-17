@@ -2,18 +2,18 @@
 // Three pastel houses curve around a cul-de-sac with a fallout shelter hatch in the middle,
 // the Rocket Diner sits on the road out, and zombies claw up out of the sand.
 (() => {
-const AW = 62, AH = 50;
+const AW = 80, AH = 62;
 const A = { sand: 0, lawn: 1, wall: 2, road: 3, walk: 4, wood: 5, tile: 6, carpet: 7, garage: 8, diner: 9, yard: 10 };
 const AZ = { yard: 'the Back Yard', street: 'the Cul-de-sac', west: 'the Yellow House', north: 'the Mint House', east: 'the Pink House', diner: 'the Rocket Diner' };
 Object.assign(ZONES, AZ);
 Object.assign(OBJ, { awall: { solid: 1 }, fence: { solid: 1 }, ad: { solid: 1 }, hatch: { solid: 1 }, ice: { solid: 1 }, flam: { solid: 0 }, asign: { solid: 0 } });
-const CX = 30, CY = 27;            // middle of the cul-de-sac
+const CX = 40, CY = 36;            // middle of the cul-de-sac
 const HOUSE = {                    // walls (inclusive) and colours: siding, trim, roof
-  west: { x0: 6, y0: 19, x1: 15, y1: 32, side: '#f2d872', trim: '#fff8e8', roof: '#8a5a3a' },
-  north: { x0: 22, y0: 7, x1: 38, y1: 15, side: '#9ad8c0', trim: '#fff8e8', roof: '#5a4a6a' },
-  east: { x0: 44, y0: 19, x1: 53, y1: 32, side: '#f4a8b8', trim: '#fff8e8', roof: '#6a3a3a' },
-  garage: { x0: 44, y0: 12, x1: 53, y1: 19, side: '#e8d8c8', trim: '#c8b8a8', roof: '#6a3a3a' },
-  diner: { x0: 11, y0: 35, x1: 23, y1: 45, side: '#e8eef2', trim: '#e8413a', roof: '#4a4e58' },
+  west: { x0: 8, y0: 28, x1: 24, y1: 46, side: '#f2d872', trim: '#fff8e8', roof: '#8a5a3a' },
+  north: { x0: 28, y0: 11, x1: 52, y1: 23, side: '#9ad8c0', trim: '#fff8e8', roof: '#5a4a6a' },
+  east: { x0: 56, y0: 28, x1: 72, y1: 46, side: '#f4a8b8', trim: '#fff8e8', roof: '#6a3a3a' },
+  garage: { x0: 56, y0: 19, x1: 68, y1: 28, side: '#e8d8c8', trim: '#c8b8a8', roof: '#6a3a3a' },
+  diner: { x0: 12, y0: 49, x1: 28, y1: 58, side: '#e8eef2', trim: '#e8413a', roof: '#4a4e58' },
 };
 const ICE = { cost: 750, dur: 10, cd: 50 };
 let BAKE = null;
@@ -28,103 +28,115 @@ function gen() {
   const put = (x, y, ob) => { if (inb(x, y)) o[idx(x, y)] = ob };
   const setF = (x0, y0, x1, y1, f) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inb(x, y)) fl[idx(x, y)] = f };
   // lawns, the cul-de-sac, the road out, sidewalks
-  setF(16, 19, 21, 33, A.lawn); setF(39, 19, 43, 33, A.lawn); setF(21, 16, 39, 19, A.lawn);
-  for (let y = 17; y <= 37; y++) for (let x = 19; x <= 41; x++) { const d = Math.hypot(x + .5 - CX, (y + .5 - CY) * 1.05); if (d < 6.6) fl[idx(x, y)] = A.road; else if (d < 7.5) fl[idx(x, y)] = A.walk }
-  setF(27, 33, 33, 49, A.road); setF(24, 33, 26, 49, A.walk); setF(34, 33, 36, 49, A.walk);
-  // houses and the diner: walls, then floors inside
+  setF(25, 24, 55, 29, A.lawn); setF(25, 28, 32, 47, A.lawn); setF(48, 28, 55, 47, A.lawn);
+  for (let y = 26; y <= 46; y++) for (let x = 30; x <= 50; x++) { const d = Math.hypot(x + .5 - CX, (y + .5 - CY) * 1.05); if (d < 6.6) fl[idx(x, y)] = A.road; else if (d < 7.5) fl[idx(x, y)] = A.walk }
+  setF(37, 43, 43, H - 1, A.road); setF(34, 43, 36, H - 1, A.walk); setF(44, 43, 46, H - 1, A.walk); setF(29, 52, 33, 53, A.walk);
+  // houses, the garage and the diner: walls, then floors inside
   for (const k in HOUSE) { const h = HOUSE[k]; setF(h.x0, h.y0, h.x1, h.y1, A.wall) }
-  setF(7, 20, 14, 31, A.wood); setF(7, 28, 14, 31, A.tile);                   // Yellow House: living room, kitchen
-  setF(23, 8, 37, 14, A.carpet); setF(34, 8, 37, 14, A.tile);                 // Mint House: lounge, kitchen
-  setF(45, 20, 52, 31, A.wood); setF(45, 28, 52, 31, A.carpet);               // Pink House: living room, bedroom
-  setF(45, 13, 52, 18, A.garage);                                             // garage
-  setF(12, 36, 22, 44, A.diner); setF(20, 36, 22, 44, A.tile);                // diner + kitchen
-  // inside walls with doorways
-  setF(7, 27, 14, 27, A.wall); setF(10, 27, 11, 27, A.wood);
-  setF(33, 8, 33, 14, A.wall); setF(33, 10, 33, 11, A.carpet);
-  setF(45, 27, 52, 27, A.wall); setF(48, 27, 49, 27, A.wood);
-  setF(48, 19, 49, 19, A.garage);
-  setF(19, 36, 19, 44, A.wall); setF(19, 42, 19, 43, A.diner);
-  // back doors out to the fenced yards
-  setF(6, 24, 6, 25, A.wood); setF(27, 7, 28, 7, A.wall); setF(53, 24, 53, 25, A.wood);
+  // Mint House (north): lounge | kitchen over a bedroom
+  setF(29, 12, 38, 22, A.carpet); setF(40, 12, 51, 16, A.tile); setF(40, 18, 51, 22, A.wood);
+  setF(39, 16, 39, 17, A.carpet); setF(45, 17, 46, 17, A.tile);
+  // Yellow House (west): living room over a kitchen and a bedroom
+  setF(9, 29, 23, 36, A.wood); setF(9, 38, 15, 45, A.tile); setF(17, 38, 23, 45, A.carpet);
+  setF(12, 37, 13, 37, A.wood); setF(20, 37, 21, 37, A.wood);
+  // Pink House (east): living room over a bedroom and a kids' room; garage on top
+  setF(57, 29, 71, 36, A.wood); setF(57, 38, 63, 45, A.carpet); setF(65, 38, 71, 45, A.carpet);
+  setF(59, 37, 60, 37, A.wood); setF(67, 37, 68, 37, A.wood);
+  setF(57, 20, 67, 27, A.garage); setF(61, 28, 62, 28, A.garage);
+  // Rocket Diner: dining room + kitchen
+  setF(13, 50, 27, 57, A.diner); setF(24, 50, 27, 57, A.tile); setF(23, 55, 23, 56, A.diner);
+  // back doors out to the Yellow and Pink yards
+  setF(8, 32, 8, 33, A.wood); setF(72, 32, 72, 33, A.wood);
   // back yards
-  setF(3, 19, 5, 32, A.yard); setF(22, 3, 38, 6, A.yard); setF(54, 20, 57, 31, A.yard);
+  setF(28, 3, 52, 10, A.yard); setF(3, 28, 7, 46, A.yard); setF(73, 28, 76, 46, A.yard);
+  // the playground
+  setF(54, 50, 72, 57, A.lawn);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (fl[idx(x, y)] === A.wall) put(x, y, { t: 'awall' });
-  // picket fences around the yards
+  // picket fences around the yards and the playground
   const fence = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!o[idx(x, y)]) put(x, y, { t: 'fence' }) };
-  fence(2, 18, 6, 18); fence(2, 33, 6, 33); fence(2, 18, 2, 33);
-  fence(21, 2, 39, 2); fence(21, 2, 21, 6); fence(39, 2, 39, 6);
-  fence(53, 19, 58, 19); fence(53, 32, 58, 32); fence(58, 19, 58, 32);
+  fence(27, 2, 53, 2); fence(27, 2, 27, 10); fence(53, 2, 53, 10);
+  fence(2, 27, 8, 27); fence(2, 47, 8, 47); fence(2, 27, 2, 47);
+  fence(72, 27, 77, 27); fence(72, 47, 77, 47); fence(77, 27, 77, 47);
+  fence(53, 49, 73, 49); fence(53, 58, 73, 58); fence(53, 49, 53, 51); fence(53, 55, 53, 58); fence(73, 49, 73, 58);
   // rocks and cactus all around the edge
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.min(x, y, W - 1 - x, H - 1 - y) < 2 && !(x >= 27 && x <= 33 && y >= H - 2)) put(x, y, { t: 'ad', k: hsh(x, y) < .45 ? 'rock' : hsh(y, x) < .5 ? 'cactus' : 'brush', v: ri(0, 2) });
-  // which area each walkable cell belongs to
-  const zm = R.zm = new Array(W * H).fill(null), seeds = { yard: [30, 4], street: [CX, CY + 4], west: [10, 22], north: [26, 10], east: [48, 22], diner: [15, 40] };
-  // doors
-  const door = (cells, cost, to2, id, col) => cells.forEach(([x, y]) => put(x, y, { t: 'door', cost, to2, id, col }));
-  door([[27, 7], [28, 7]], 750, ['yard', 'north'], 'dy', '#f2c94c');
-  door([[15, 22], [15, 23]], 1000, ['west', 'street'], 'dw', '#4a8ad8'); door([[29, 15], [30, 15]], 1000, ['north', 'street'], 'dn', '#e8413a'); door([[44, 22], [44, 23]], 1000, ['east', 'street'], 'de', '#2a9a6a');
-  door([[23, 40], [23, 41]], 1250, ['diner', 'street'], 'dd', '#e8413a');
-  // boarded windows (zombies come in through these from the desert)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.min(x, y, W - 1 - x, H - 1 - y) < 2 && !(x >= 37 && x <= 43 && y >= H - 2)) put(x, y, { t: 'ad', k: hsh(x, y) < .45 ? 'rock' : hsh(y, x) < .5 ? 'cactus' : 'brush', v: ri(0, 2) });
+  // doors: the floor under each one is a real doorway, so opening it leaves a gap in the wall
+  const door = (cells, cost, to2, id, col, f) => cells.forEach(([x, y]) => { put(x, y, { t: 'door', cost, to2, id, col }); fl[idx(x, y)] = f });
+  door([[33, 11], [34, 11]], 750, ['yard', 'north'], 'dy', '#f2c94c', A.carpet);
+  door([[33, 23], [34, 23]], 1000, ['north', 'street'], 'dn', '#e8413a', A.carpet);
+  door([[24, 32], [24, 33]], 1000, ['west', 'street'], 'dw', '#4a8ad8', A.wood);
+  door([[56, 32], [56, 33]], 1000, ['east', 'street'], 'de', '#2a9a6a', A.wood);
+  door([[28, 52], [28, 53]], 1250, ['diner', 'street'], 'dd', '#e8413a', A.diner);
+  // boarded windows (zombies come in through these)
   const win = (x, y, ox, oy, zone) => put(x, y, { t: 'win', hp: 6, zone, ox, oy });
-  win(10, 19, 0, -1, 'west'); win(10, 32, 0, 1, 'west'); win(24, 15, 0, 1, 'north'); win(36, 15, 0, 1, 'north'); win(22, 12, -1, 0, 'north'); win(38, 12, 1, 0, 'north');
-  win(48, 12, 0, -1, 'east'); win(48, 32, 0, 1, 'east'); win(11, 39, -1, 0, 'diner'); win(16, 45, 0, 1, 'diner');
+  win(28, 17, -1, 0, 'north'); win(52, 14, 1, 0, 'north'); win(52, 20, 1, 0, 'north'); win(30, 23, 0, 1, 'north'); win(48, 23, 0, 1, 'north');
+  win(16, 28, 0, -1, 'west'); win(12, 46, 0, 1, 'west'); win(20, 46, 0, 1, 'west');
+  win(61, 46, 0, 1, 'east'); win(68, 46, 0, 1, 'east'); win(62, 19, 0, -1, 'east'); win(68, 23, 1, 0, 'east');
+  win(12, 54, -1, 0, 'diner'); win(18, 58, 0, 1, 'diner');
+  const zm = R.zm = new Array(W * H).fill(null), seeds = { yard: [40, 6], street: [CX, CY + 4], west: [15, 32], north: [33, 16], east: [63, 32], diner: [17, 53] };
   for (const z in seeds) { const st = [idx(...seeds[z])]; zm[st[0]] = z; while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) { if (!inb(a, b)) continue; const j = idx(a, b), q = o[j]; if (zm[j] || fl[j] === A.wall || (q && (q.t === 'door' || q.t === 'win' || q.t === 'fence' || q.t === 'awall'))) continue; zm[j] = z; st.push(j) } } }
   // cells that stay clear
   const RES = R.res = new Set(), res = (x, y) => RES.add(idx(x, y)), near = (x, y) => { for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) res(a, b) };
   o.forEach((q, i) => { if (q && (q.t === 'door' || q.t === 'win')) { const x = i % W, y = (i / W) | 0; near(x, y); if (q.t === 'win') res(x - q.ox, y - q.oy) } });
-  for (const [x0, y0, x1, y1] of [[6, 24, 6, 25], [53, 24, 53, 25], [10, 27, 11, 27], [33, 10, 33, 11], [48, 27, 49, 27], [48, 19, 49, 19], [19, 42, 19, 43]]) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { res(x, y); near(x, y) }
+  for (const [x0, y0, x1, y1] of [[8, 32, 8, 33], [72, 32, 72, 33], [39, 16, 39, 17], [45, 17, 46, 17], [12, 37, 13, 37], [20, 37, 21, 37], [59, 37, 60, 37], [67, 37, 68, 37], [61, 28, 62, 28], [23, 55, 23, 56], [53, 52, 53, 54]]) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { res(x, y); near(x, y) }
   // wall guns, power, perks, the box spots
   const buy = (x, y, k) => { put(x, y, { t: 'rwall', buy: k }); res(x, y + 1) };
-  buy(31, 2, 'pistol'); buy(26, 15, 'smg'); buy(9, 27, 'shotgun'); buy(51, 27, 'rifle'); buy(14, 35, 'machete'); buy(47, 12, 'shotgun');
-  put(21, 36, { t: 'power' }); res(21, 37);
+  buy(40, 2, 'pistol'); buy(37, 23, 'smg'); buy(14, 37, 'shotgun'); buy(62, 37, 'rifle'); buy(16, 49, 'machete'); buy(59, 19, 'shotgun');
+  put(26, 50, { t: 'power' }); res(26, 51);
   const perk = (x, y, k) => { put(x, y, { t: 'perk', k }); res(x, y + 1) };
-  perk(37, 3, 'second'); perk(8, 20, 'tough'); perk(36, 8, 'quick'); perk(51, 13, 'fizz');
-  R.boxSpots = [[25, 3], [38, 34], [12, 29], [25, 9], [46, 30], [13, 37], [4, 21], [56, 21]]; for (const [x, y] of R.boxSpots) { res(x, y); res(x, y + 1) } R.boxAt = 0; placeBox();
+  perk(50, 3, 'second'); perk(10, 29, 'tough'); perk(50, 12, 'quick'); perk(66, 20, 'fizz');
+  R.boxSpots = [[30, 3], [31, 44], [30, 12], [22, 38], [70, 38], [58, 20], [14, 50], [75, 30]]; for (const [x, y] of R.boxSpots) { res(x, y); res(x, y + 1) } R.boxAt = 0; placeBox();
   // the shelter hatch in the middle; the Upgrade Anvil comes up out of it once the power is on
   put(CX, CY, { t: 'hatch' }); near(CX, CY); R.papAt = [CX + .5, CY + .4];
-  // ice cream truck, water tower, the road block
+  // ice cream truck, water tower, the road block, the bus stop
   const foot = (x0, yb, w, h, ob) => { for (let y = yb - h + 1; y <= yb; y++) for (let x = x0; x < x0 + w; x++) put(x, y, (x === x0 && y === yb) ? ob : { t: 'part', ox: x0, oy: yb }) };
-  foot(38, 40, 3, 2, { t: 'ice', w: 3 }); for (let x = 37; x <= 41; x++) res(x, 41); res(37, 40); res(41, 40);
-  foot(44, 44, 3, 2, { t: 'ad', k: 'tower', w: 3 });
-  foot(28, H - 3, 5, 1, { t: 'ad', k: 'barr', w: 5 });
+  foot(48, 46, 3, 2, { t: 'ice', w: 3 }); for (let x = 47; x <= 51; x++) res(x, 47); res(47, 46); res(51, 46);
+  foot(74, 57, 3, 2, { t: 'ad', k: 'tower', w: 3 });
+  foot(37, H - 3, 7, 1, { t: 'ad', k: 'barr', w: 7 });
   // signs
-  put(24, 37, { t: 'asign', k: 'diner' }); put(40, 37, { t: 'asign', k: 'ice' }); put(31, 44, { t: 'asign', k: 'test' });
+  put(29, 50, { t: 'asign', k: 'diner' }); put(52, 44, { t: 'asign', k: 'ice' }); put(41, 56, { t: 'asign', k: 'test' }); put(53, 53, { t: 'asign', k: 'park' });
   // hidden: six plastic flamingos to shoot
-  R.flams = [[4, 31], [37, 4], [57, 30], [58, 10], [8, 44], [50, 47]]; R.flams.forEach(([x, y], k) => { put(x, y, { t: 'flam', k }); res(x, y) });
+  R.flams = [[4, 45], [52, 9], [76, 29], [71, 4], [8, 57], [71, 56]]; R.flams.forEach(([x, y], k) => { put(x, y, { t: 'flam', k }); res(x, y) });
   // ---- furniture & yard stuff ----
   const md = (x, y, k, ex) => { const i = idx(x, y); if (!inb(x, y) || o[i] || RES.has(i) || fl[i] === A.wall) return false; put(x, y, Object.assign({ t: 'ad', k }, ex)); return true };
   const big = (x0, yb, w, h, k, ex) => { for (let y = yb - h + 1; y <= yb; y++) for (let x = x0; x < x0 + w; x++) { const i = idx(x, y); if (!inb(x, y) || o[i] || RES.has(i) || fl[i] === A.wall) return false } foot(x0, yb, w, h, Object.assign({ t: 'ad', k, w }, ex)); return true };
-  // Yellow House: sofa + TV, armchair, lamp, record player; kitchen with fridge, stove, table
-  big(9, 24, 3, 1, 'sofa', { v: 0 }); md(10, 20, 'tv'); md(13, 20, 'flamp'); md(7, 22, 'chair', { v: 0 }); md(14, 24, 'radio');
-  md(7, 28, 'fridge', { v: 0 }); md(8, 28, 'stove'); md(9, 28, 'counter'); big(12, 31, 2, 1, 'ktable', { v: 0 }); md(14, 28, 'counter');
-  // Mint House: lounge with a big sofa, bookshelf, piano, rug; kitchen
-  big(24, 13, 3, 1, 'sofa', { v: 1 }); md(26, 8, 'tv'); md(23, 8, 'shelf'); md(30, 8, 'shelf'); big(30, 14, 2, 1, 'piano'); md(32, 13, 'flamp'); md(23, 12, 'chair', { v: 1 });
-  md(34, 8, 'fridge', { v: 1 }); md(35, 8, 'stove'); md(37, 8, 'counter'); big(35, 13, 2, 1, 'ktable', { v: 1 });
-  // Pink House: living room; bedroom
-  big(46, 24, 3, 1, 'sofa', { v: 2 }); md(47, 20, 'tv'); md(52, 20, 'flamp'); md(45, 20, 'shelf'); md(52, 23, 'chair', { v: 2 });
-  big(50, 30, 2, 2, 'bed'); md(45, 28, 'dresser'); md(52, 28, 'flamp'); md(48, 31, 'toybox');
-  // garage: a car, workbench, tires, oil drums, tool wall
-  big(45, 17, 2, 1, 'car', { v: 1 }); md(50, 13, 'workb'); md(49, 13, 'tools'); md(52, 16, 'tires'); md(52, 18, 'drum'); md(45, 13, 'drum');
-  // diner: counter with stools, booths, jukebox, pie case; kitchen grill
-  big(13, 38, 5, 1, 'dcount'); for (let x = 13; x <= 17; x++) md(x, 39, 'stool'); for (const y of [41, 43]) { md(12, y, 'booth'); md(14, y, 'booth') } md(18, 44, 'jukebox'); md(18, 36, 'pies');
-  md(20, 36, 'stove'); md(22, 40, 'fridge', { v: 2 }); md(20, 44, 'counter');
-  // yards: grill, swing set, clothesline, kiddie pool, doghouse, lawn chairs, garden
-  md(4, 23, 'grill'); md(3, 28, 'lchair', { v: 0 }); md(5, 30, 'gnome');
-  big(23, 5, 3, 2, 'swing'); md(33, 4, 'dogh'); big(35, 6, 2, 1, 'kpool'); md(29, 5, 'lchair', { v: 1 }); md(22, 3, 'grill');
-  big(54, 23, 3, 1, 'cline'); md(56, 28, 'lchair', { v: 2 }); md(55, 30, 'grill');
-  // front: mailboxes, hedges, flower beds, a bike, street lamps, parked cars
-  md(17, 22, 'mail', { v: 0 }); md(31, 18, 'mail', { v: 1 }); md(42, 22, 'mail', { v: 2 }); md(22, 34, 'mail', { v: 3 });
-  for (const [x, y] of [[16, 19], [16, 31], [43, 19], [43, 31], [21, 16], [38, 16]]) md(x, y, 'hedge');
-  for (const [x, y] of [[18, 25], [41, 27], [35, 17]]) md(x, y, 'bike');
-  for (const [x, y] of [[21, 21], [39, 21], [21, 34], [39, 34], [26, 46], [34, 46], [25, 37]]) md(x, y, 'lpole');
-  big(17, 28, 2, 1, 'car', { v: 0 }); big(40, 25, 2, 1, 'car', { v: 3 });
-  // desert: rocks, cactus, a skull, a jeep, warning signs, tumbleweeds rolling
-  for (const [x, y, k] of [[8, 8, 'cactus'], [14, 11, 'rock'], [5, 41, 'cactus'], [9, 47, 'rock'], [45, 6, 'cactus'], [55, 40, 'rock'], [57, 44, 'cactus'], [42, 47, 'brush'], [18, 4, 'brush'], [49, 8, 'rock'], [3, 13, 'cactus'], [57, 15, 'brush'], [17, 13, 'skull'], [46, 37, 'skull']]) md(x, y, k, { v: ri(0, 2) });
-  big(6, 12, 2, 1, 'jeep'); md(41, 10, 'tsign'); md(4, 37, 'tsign');
+  // Mint House: lounge (sofa, TV, piano, shelves), kitchen, bedroom
+  big(31, 18, 3, 1, 'sofa', { v: 1 }); md(32, 12, 'tv'); md(29, 12, 'shelf'); md(35, 12, 'shelf'); big(35, 21, 2, 1, 'piano'); md(38, 20, 'flamp'); md(29, 16, 'chair', { v: 1 }); md(37, 14, 'radio'); md(29, 21, 'plant');
+  md(41, 12, 'fridge', { v: 1 }); md(42, 12, 'stove'); md(43, 12, 'counter'); md(44, 12, 'counter'); md(47, 12, 'sink'); big(42, 15, 2, 1, 'ktable', { v: 1 }); md(48, 15, 'counter');
+  big(48, 21, 2, 2, 'bed', { v: 0 }); md(41, 18, 'dresser'); md(51, 18, 'flamp'); md(41, 22, 'horse'); md(44, 18, 'shelf');
+  // Yellow House: living room; kitchen; bedroom
+  big(14, 33, 3, 1, 'sofa', { v: 0 }); md(15, 29, 'tv'); md(19, 29, 'flamp'); md(9, 31, 'chair', { v: 0 }); md(23, 29, 'radio'); md(22, 35, 'plant'); md(12, 29, 'shelf'); big(18, 36, 2, 1, 'piano');
+  md(9, 38, 'fridge', { v: 0 }); md(10, 38, 'stove'); md(11, 38, 'counter'); md(15, 38, 'sink'); big(11, 43, 2, 1, 'ktable', { v: 0 }); md(9, 45, 'counter');
+  big(21, 43, 2, 2, 'bed', { v: 1 }); md(17, 38, 'dresser'); md(23, 38, 'flamp'); md(17, 45, 'horse');
+  // Pink House: living room; bedroom; kids' room; garage
+  big(62, 33, 3, 1, 'sofa', { v: 2 }); md(63, 29, 'tv'); md(70, 29, 'flamp'); md(57, 29, 'shelf'); md(71, 33, 'chair', { v: 2 }); md(57, 35, 'plant'); md(66, 29, 'radio');
+  big(61, 44, 2, 2, 'bed', { v: 2 }); md(57, 38, 'dresser'); md(63, 38, 'flamp');
+  big(68, 44, 2, 2, 'bed', { v: 3 }); md(65, 38, 'horse'); md(71, 41, 'shelf'); md(65, 44, 'blocks');
+  big(57, 26, 2, 1, 'car', { v: 1 }); md(63, 20, 'workb'); md(62, 20, 'tools'); md(67, 24, 'tires'); md(67, 27, 'drum'); md(57, 22, 'drum', { v: 1 }); md(65, 20, 'tools');
+  // diner: counter with stools, booths, jukebox, pie case; kitchen
+  big(14, 52, 7, 1, 'dcount'); for (let x = 14; x <= 20; x++) md(x, 53, 'stool'); for (const y of [55, 57]) { md(13, y, 'booth'); md(15, y, 'booth'); md(17, y, 'booth') } md(21, 57, 'jukebox'); md(21, 50, 'pies');
+  md(24, 50, 'stove'); md(25, 50, 'stove'); md(27, 53, 'fridge', { v: 2 }); md(24, 57, 'counter'); md(25, 57, 'sink');
+  // back yard (start): swing set, doghouse, kiddie pool, garden, grill
+  big(43, 5, 3, 2, 'swing'); md(47, 4, 'dogh'); big(36, 9, 2, 1, 'kpool'); md(33, 6, 'lchair', { v: 1 }); md(28, 8, 'grill'); md(52, 7, 'gnome'); for (const x of [29, 30, 31]) md(x, 5, 'veg'); md(38, 3, 'tree');
+  md(5, 30, 'grill'); md(3, 36, 'lchair', { v: 0 }); md(6, 43, 'gnome'); md(4, 40, 'tree');
+  big(74, 32, 3, 1, 'cline'); md(75, 40, 'lchair', { v: 2 }); md(74, 44, 'grill'); md(76, 36, 'tree');
+  // playground: slide, merry-go-round, sandbox, seesaw, picnic table, bench
+  big(56, 53, 2, 2, 'slide'); big(61, 54, 3, 3, 'merry'); big(66, 52, 2, 1, 'sandbox'); big(68, 56, 3, 1, 'seesaw'); big(56, 57, 2, 1, 'picnic'); md(71, 51, 'tree'); md(65, 57, 'bench');
+  // front: mailboxes, hedges, flower beds, bikes, street lamps, parked cars, the bus stop
+  md(26, 30, 'mail', { v: 0 }); md(36, 25, 'mail', { v: 1 }); md(54, 30, 'mail', { v: 2 }); md(30, 51, 'mail', { v: 3 });
+  for (const [x, y] of [[25, 24], [25, 47], [55, 24], [55, 47], [28, 24], [52, 24]]) md(x, y, 'hedge');
+  for (const [x, y] of [[27, 38], [52, 38], [46, 26], [30, 46]]) md(x, y, 'bike');
+  for (const [x, y] of [[30, 28], [50, 28], [30, 45], [50, 45], [35, 54], [45, 54], [33, 50]]) md(x, y, 'lpole');
+  big(27, 42, 2, 1, 'car', { v: 0 }); big(52, 35, 2, 1, 'car', { v: 3 }); big(44, 49, 2, 1, 'busstop');
+  for (const [x, y] of [[26, 26], [44, 25], [53, 26], [26, 44]]) md(x, y, 'tree');
+  // desert: rocks, cactus, skulls, a jeep, warning signs
+  for (const [x, y, k] of [[10, 10, 'cactus'], [18, 14, 'rock'], [6, 52, 'cactus'], [10, 58, 'rock'], [60, 8, 'cactus'], [64, 14, 'rock'], [70, 10, 'brush'], [22, 6, 'brush'], [5, 18, 'cactus'], [74, 18, 'brush'], [20, 20, 'skull'], [50, 57, 'skull'], [4, 8, 'rock'], [76, 52, 'cactus'], [31, 58, 'brush']]) md(x, y, k, { v: ri(0, 2) });
+  big(8, 14, 2, 1, 'jeep'); md(57, 12, 'tsign'); md(5, 50, 'tsign');
   R.tumble = Array.from({ length: 3 }, () => ({ x: rnd(4, W - 4), y: rnd(4, H - 4), vx: rnd(.8, 1.6) * (Math.random() < .5 ? -1 : 1), b: 0 }));
   // where zombies claw up out of the ground: the desert and the back yards
   R.digs = []; for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { const i = idx(x, y), f = fl[i], z = zm[i]; if (!z || o[i] || RES.has(i)) continue;
-    if ((f === A.sand && Math.hypot(x - CX, y - CY) > 11) || f === A.yard) R.digs.push([x, y, z]) }
-  R.start = [30.5, 4.7]; R.open = { yard: 1 }; R.parts = {}; R.escape = null; R.riding = false; R.nextBoss = 8; R.bossQ = [];
+    if ((f === A.sand && Math.hypot(x - CX, y - CY) > 13) || f === A.yard) R.digs.push([x, y, z]) }
+  R.start = [40.5, 7.7]; R.open = { yard: 1 }; R.parts = {}; R.escape = null; R.riding = false; R.nextBoss = 8; R.bossQ = [];
   R.ice = { t: 0, cd: 0 }; R.flamHit = {}; R.hatchT = 0;
   bake();
 }
@@ -169,14 +181,14 @@ function update(dt) {
   // ice cream truck: zombies chase the jingle, then the freezer blows
   const I = R.ice; I.cd = Math.max(0, I.cd - dt);
   if (I.t > 0) { I.t -= dt; I.nt = (I.nt || 0) - dt; if (I.nt <= 0) { I.nt = 2.4; sfx.jingle() }
-    for (const z of zombies) { if (z.dead || z.spawn > 0 || z.boss) continue; const d = Math.hypot(z.x - 39.5, z.y - 41.6); if (d < 1.6) { z.moving = false; z.lure = 1 } }
-    if (I.t <= 0) { FF.dirty = 1; sfx.kaboom(); shake(.4); for (let k = 0; k < 40; k++) parts.push({ x: 39.5 + rnd(-1, 1), y: 41, z: .6, vx: rnd(-4, 4), vy: rnd(-2.5, 2.5), vz: rnd(1, 4), col: pick(['#bfe6ff', '#ffffff', '#ff9ad0', '#fff2a8']), life: rnd(.4, .9) });
-      let n = 0; for (const z of zombies) { if (z.dead || z.spawn > 0) continue; if (Math.hypot(z.x - 39.5, z.y - 41.2) < 3.6) { if (z.boss) hurtZombie(z, 120, false); else { killBy(z); n++ } } }
+    for (const z of zombies) { if (z.dead || z.spawn > 0 || z.boss) continue; const d = Math.hypot(z.x - 49.5, z.y - 47.6); if (d < 1.6) { z.moving = false; z.lure = 1 } }
+    if (I.t <= 0) { FF.dirty = 1; sfx.kaboom(); shake(.4); for (let k = 0; k < 40; k++) parts.push({ x: 49.5 + rnd(-1, 1), y: 47, z: .6, vx: rnd(-4, 4), vy: rnd(-2.5, 2.5), vz: rnd(1, 4), col: pick(['#bfe6ff', '#ffffff', '#ff9ad0', '#fff2a8']), life: rnd(.4, .9) });
+      let n = 0; for (const z of zombies) { if (z.dead || z.spawn > 0) continue; if (Math.hypot(z.x - 49.5, z.y - 47.2) < 3.6) { if (z.boss) hurtZombie(z, 120, false); else { killBy(z); n++ } } }
       banner(n ? `Brain freeze! ${n} zombie${n === 1 ? '' : 's'}` : 'Brain freeze!') } }
   // tumbleweeds
   for (const t of R.tumble) { t.x += t.vx * dt; t.b += dt * 6; if (t.x < 2 || t.x > W - 2) { t.vx = -t.vx; t.y = rnd(4, H - 4) } }
 }
-function fieldTarget() { return R.ice && R.ice.t > 0 ? [39, 41] : null }
+function fieldTarget() { return R.ice && R.ice.t > 0 ? [49, 47] : null }
 
 // ---------- things to press ----------
 function targetAt(o, x, y) {
@@ -208,7 +220,7 @@ function floorPx(f, px, py) {
     case A.lawn: case A.yard: { const stripe = ((px >> 4) & 1) ? 8 : -4, v = vn(px / 5, py / 5) * 18 - 9; if (f === A.yard && n < .02) return [230, 220, 120]; if (n < .015) return [240, 240, 240]; return [96 + v + stripe, 168 + v + stripe, 78 + v] }
     case A.road: { const v = vn(px / 3, py / 3) * 12 - 6 + (n < .05 ? 10 : 0); const d = Math.hypot(px / 16 - CX, (py / 16 - CY) * 1.05);
       if (Math.abs(d - 4.4) < .12 && ((Math.atan2(py / 16 - CY, px / 16 - CX) * 8) & 1)) return [236, 200, 72];
-      if (px / 16 >= 27 && px / 16 < 34 && py / 16 > 34 && Math.abs(px / 16 - 30.5) < .1 && ((py >> 3) & 1)) return [236, 200, 72];
+      if (px / 16 >= 37 && px / 16 < 44 && py / 16 > 43 && Math.abs(px / 16 - 40.5) < .1 && ((py >> 3) & 1)) return [236, 200, 72];
       const skid = vn(px / 20 + 3, py / 4) > .8 && d < 6 ? -18 : 0; return [74 + v + skid, 72 + v + skid, 78 + v + skid] }
     case A.walk: { if ((px & 15) === 0 || (py & 15) === 0) return [168, 164, 156]; const v = vn(px / 6, py / 6) * 10; return [206 + v, 202 + v, 192 + v] }
     case A.wood: { const r = py >> 2, off = (hsh(r, 3) * 48) | 0, seam = ((px + off) % 48) === 0 || (py & 3) === 0, g = vn(px / 10, r * 2) * 14 - 7; if (seam) return [128, 84, 50]; return [188 + g, 134 + g, 86 + g] }
@@ -226,23 +238,23 @@ function bake() {
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const px = tx * 16 + x, py = ty * 16 + y, c = floorPx(f, px, py), k = (py * W * 16 + px) * 4; D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = 255 } }
   g.putImageData(img, 0, 0);
   const isW = (x, y) => !inb(x, y) || fl[idx(x, y)] === A.wall, isF = (x, y) => inb(x, y) && fl[idx(x, y)] !== A.wall;
-  const bOf = (x, y) => { for (const k in HOUSE) { const h = HOUSE[k]; if (x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return HOUSE[k] } return HOUSE.diner };
+  const bOf = (x, y) => { if (y === 28 && x >= 56 && x <= 72) return HOUSE.east; for (const k in HOUSE) { const h = HOUSE[k]; if (x >= h.x0 && x <= h.x1 && y >= h.y0 && y <= h.y1) return HOUSE[k] } return HOUSE.diner };
   // a smooth round cul-de-sac painted over the tiles: sidewalk ring, curb, asphalt
   { const cxp = CX * 16 + 8, cyp = CY * 16 + 8, wk = g.createPattern((() => { const c = mkc(16, 16), q = c.getContext('2d'); const d = q.createImageData(16, 16); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = floorPx(A.walk, x + 1, y + 1), k = (y * 16 + x) * 4; d.data[k] = v[0]; d.data[k + 1] = v[1]; d.data[k + 2] = v[2]; d.data[k + 3] = 255 } q.putImageData(d, 0, 0); return c })(), 'repeat');
     g.save(); g.beginPath(); g.ellipse(cxp, cyp, 8.1 * 16, 8.1 * 16 / 1.05, 0, 0, TAU); g.fillStyle = wk; g.fill(); g.restore();
     g.fillStyle = INK; g.beginPath(); g.ellipse(cxp, cyp, 6.75 * 16, 6.75 * 16 / 1.05, 0, 0, TAU); g.fill(); g.fillStyle = '#a8a49a'; g.beginPath(); g.ellipse(cxp, cyp, 6.7 * 16, 6.7 * 16 / 1.05, 0, 0, TAU); g.fill();
-    g.save(); g.beginPath(); g.ellipse(cxp, cyp, 6.5 * 16, 6.5 * 16 / 1.05, 0, 0, TAU); g.rect(27 * 16, 33 * 16, 7 * 16, 3 * 16); g.clip();
-    for (let y = 19; y <= 35; y++) for (let x = 22; x <= 38; x++) { const im = g.createImageData(16, 16); for (let b = 0; b < 16; b++) for (let a = 0; a < 16; a++) { const v = floorPx(A.road, x * 16 + a, y * 16 + b), k = (b * 16 + a) * 4; im.data[k] = v[0]; im.data[k + 1] = v[1]; im.data[k + 2] = v[2]; im.data[k + 3] = 255 } const c = mkc(16, 16); c.getContext('2d').putImageData(im, 0, 0); g.drawImage(c, x * 16, y * 16) }
+    g.save(); g.beginPath(); g.ellipse(cxp, cyp, 6.5 * 16, 6.5 * 16 / 1.05, 0, 0, TAU); g.rect(37 * 16, 42 * 16, 7 * 16, 3 * 16); g.clip();
+    for (let y = 28; y <= 44; y++) for (let x = 32; x <= 48; x++) { const im = g.createImageData(16, 16); for (let b = 0; b < 16; b++) for (let a = 0; a < 16; a++) { const v = floorPx(A.road, x * 16 + a, y * 16 + b), k = (b * 16 + a) * 4; im.data[k] = v[0]; im.data[k + 1] = v[1]; im.data[k + 2] = v[2]; im.data[k + 3] = 255 } const c = mkc(16, 16); c.getContext('2d').putImageData(im, 0, 0); g.drawImage(c, x * 16, y * 16) }
     g.restore();
     // the curb running down both sides of the road out
-    for (const xx of [27 * 16, 34 * 16 - 2]) { P('#a8a49a', xx, 34 * 16, 2, 15 * 16) } }
+    for (const xx of [37 * 16, 44 * 16 - 2]) { P('#a8a49a', xx, 43 * 16, 2, (H - 43) * 16) } }
   // front walks from each door to the sidewalk, rugs inside
   const walk = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { P('#cfc8b8', x * 16, y * 16, 16, 16); P('#b4ac9a', x * 16, y * 16, 16, 1); P('#b4ac9a', x * 16, y * 16, 1, 16) } };
-  walk(16, 22, 21, 23); walk(29, 16, 30, 18); walk(39, 22, 43, 23);
+  walk(25, 32, 32, 33); walk(33, 24, 34, 28); walk(48, 32, 55, 33);
   const rug = (x0, y0, w, h, c, c2) => { P(INK, x0 * 16 + 4, y0 * 16 + 4, w * 16 - 8, h * 16 - 8); P(c, x0 * 16 + 5, y0 * 16 + 5, w * 16 - 10, h * 16 - 10); g.strokeStyle = c2; g.lineWidth = 2; g.strokeRect(x0 * 16 + 9, y0 * 16 + 9, w * 16 - 18, h * 16 - 18) };
-  rug(9, 21, 4, 3, '#c8603a', '#f2c94c'); rug(24, 9, 5, 3, '#6a4a8a', '#f4efe4'); rug(46, 21, 4, 3, '#3a8ad8', '#fff8e8'); rug(49, 28, 3, 2, '#e88aa8', '#fff');
+  rug(13, 30, 6, 3, '#c8603a', '#f2c94c'); rug(30, 13, 6, 4, '#6a4a8a', '#f4efe4'); rug(61, 30, 6, 3, '#3a8ad8', '#fff8e8'); rug(65, 39, 5, 3, '#7cd07c', '#fff'); rug(18, 39, 3, 3, '#e8913a', '#fff'); rug(42, 19, 4, 3, '#e88aa8', '#fff');
   // the diner's parking stripes, the shelter ring, oil stains
-  for (let y = 38; y <= 44; y += 2) P('rgba(250,250,240,.8)', 34 * 16 + 2, y * 16, 40, 2);
+  
   g.strokeStyle = '#f2c94c'; g.lineWidth = 3; g.beginPath(); g.arc(CX * 16 + 8, CY * 16 + 8, 26, 0, TAU); g.stroke(); g.strokeStyle = INK; g.lineWidth = 1; g.beginPath(); g.arc(CX * 16 + 8, CY * 16 + 8, 28, 0, TAU); g.stroke();
   for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + .2; P(k & 1 ? INK : '#f2c94c', CX * 16 + 8 + Math.cos(a) * 26 - 2, CY * 16 + 8 + Math.sin(a) * 26 - 2, 4, 4) }
   // walls: siding where you see the face, shingle roofs on top
@@ -261,8 +273,8 @@ function bake() {
     }
   }
   // chimneys and TV antennas on the roofs
-  for (const [x, y] of [[13, 30], [36, 9]]) { box(g, x * 16 + 2, y * 16 + 14, 12, 8, 14, '#a85a3a'); P(INK, x * 16 + 4, y * 16 - 9, 8, 2) }
-  for (const [x, y] of [[8, 21], [25, 8], [51, 21]]) { const X = x * 16 + 8, Y = y * 16; P(INK, X, Y - 14, 1, 16); P(INK, X - 7, Y - 12, 15, 1); P(INK, X - 5, Y - 8, 11, 1); P(INK, X - 3, Y - 4, 7, 1) }
+  for (const [x, y] of [[8, 41], [52, 21], [72, 40]]) { box(g, x * 16 + 2, y * 16 + 14, 12, 8, 14, '#a85a3a'); P(INK, x * 16 + 4, y * 16 - 9, 8, 2) }
+  for (const [x, y] of [[24, 29], [28, 13], [72, 30]]) { const X = x * 16 + 8, Y = y * 16; P(INK, X, Y - 14, 1, 16); P(INK, X - 7, Y - 12, 15, 1); P(INK, X - 5, Y - 8, 11, 1); P(INK, X - 3, Y - 4, 7, 1) }
   // soft shadows where floor meets wall
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!isF(x, y)) continue; const X = x * 16, Y = y * 16;
     if (isW(x, y - 1)) for (let k = 0; k < 6; k++) P(`rgba(20,12,30,${.28 - k * .045})`, X, Y + k, 16, 1);
@@ -292,9 +304,9 @@ function lights(lamp, x0, y0, x1, y1) {
   for (let y = Math.max(0, y0 - 3); y <= Math.min(H - 1, y1 + 3); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(W - 1, x1 + 3); x++) { const o = World.objs[idx(x, y)]; if (!o) continue;
     if (o.t === 'ad' && o.k === 'lpole' && R.power) lamp(x + .5, y - 1.9, 58, .85);
     else if (o.t === 'door' || (o.t === 'ad' && (o.k === 'tv' || o.k === 'jukebox'))) lamp(x + .5, y + .2, o.t === 'door' ? 34 : 26, .5) }
-  lamp(17, 37, 40, R.power ? .9 : .4); // diner neon
+  lamp(29.5, 49.5, 40, R.power ? .9 : .4); lamp(20, 53, 50, R.power ? .7 : .25); // diner neon
   if (R.hatchT > 0) lamp(CX + .5, CY + .5, 44, .8 * R.hatchT);
-  if (R.ice.t > 0) lamp(39.5, 40, 50, .7 + .2 * Math.sin(GT * 10));
+  if (R.ice.t > 0) lamp(49.5, 46, 50, .7 + .2 * Math.sin(GT * 10));
 }
 
 // ---------- object drawing ----------
@@ -319,6 +331,7 @@ function drawObj(g, o, x, y, t) {
       if (o.k === 'diner') { P(INK, -1, -10, 3, 10); const on = R.power && Math.sin(t * 9) > -.9; P(INK, -22, -46, 44, 34); P('#2a3a5a', -21, -45, 42, 32); g.fillStyle = on ? 'rgba(255,90,90,.25)' : 'transparent'; g.fillRect(cx - 24, by - 48, 48, 38);
         ptxt(g, 'ROCKET', cx, by - 42, on ? '#ff6a6a' : '#8a4a4a'); ptxt(g, 'DINER', cx, by - 35, on ? '#ffe86a' : '#8a7a4a'); P(INK, -6, -27, 12, 12); P('#c8ccd2', -5, -26, 10, 10); P('#e8413a', -2, -28, 4, 3); P(on ? '#ffb03a' : '#8a6a3a', -2, -16, 4, 3); return true }
       if (o.k === 'ice') { P(INK, -1, -12, 2, 12); sign(g, 'ICE CREAM', cx, by - 22, '#ff9ad0', '#fff', R.ice.t > 0 ? 'rgba(255,160,210,.3)' : null); return true }
+      if (o.k === 'park') { P(INK, -1, -14, 2, 14); sign(g, 'PARK', cx, by - 24, '#2a9a4a', '#fff8e8', null); return true }
       if (o.k === 'test') { P(INK, -9, -2, 2, 2); P(INK, 7, -2, 2, 2); P(INK, -8, -14, 1, 12); P(INK, 8, -14, 1, 12); P(INK, -14, -30, 28, 17); P('#f2c94c', -13, -29, 26, 15); ptxt(g, 'ROAD', cx, by - 27, INK); ptxt(g, 'CLOSED', cx, by - 21, '#c8321e'); return true }
       return true }
     case 'ad': drawDeco(g, o, x, y, t); return true;
@@ -396,6 +409,29 @@ function drawDeco(g, o, x, y, t) {
     case 'hedge': soft(g, cx, by - 1, 8, 2); P(INK, -8, -12, 16, 12); P('#3a8a3a', -7, -11, 14, 10); P('#5aaa4a', -7, -11, 14, 3); for (let k = 0; k < 6; k++) P('#2a6a2a', -6 + Math.floor(hsh(k, x) * 12), -8 + Math.floor(hsh(x, k) * 7), 1, 1); break;
     case 'bike': soft(g, cx, by - 1, 8, 2); for (const a of [-5, 4]) { g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.arc(cx + a, by - 4, 3.5, 0, TAU); g.stroke() } P('#e8413a', -4, -8, 8, 1); P('#e8413a', -1, -10, 1, 3); P(INK, -3, -11, 4, 1); P(INK, 3, -12, 1, 4); P('#ff9ad0', 4, -13, 3, 1); break;
     case 'lpole': M().drawDeco(g, { k: 'lpole' }, x, y, t); break;
+    case 'bench': M().drawDeco(g, { k: 'bench' }, x, y, t); break;
+    case 'plant': soft(g, cx, by - 1, 5, 2); P(INK, -4, -8, 8, 8); P('#c86a3a', -3, -7, 6, 6); P('#e8884a', -3, -7, 6, 1); for (const [a, b] of [[-6, -18], [1, -20], [-2, -24], [3, -15], [-5, -13]]) { P(INK, a - 1, b - 1, 6, 4); P('#4a9a3a', a, b, 4, 2) } P('#3a7a2a', 0, -14, 1, 6); break;
+    case 'sink': soft(g, cx, by - 1, 8, 2); box(g, cx - 8, by - 1, 16, 11, 5, '#e8e4d8', '#7ac8c0'); P(INK, -5, -15, 10, 3); P('#b8d8e8', -4, -14, 8, 1); P(INK, -1, -21, 2, 6); P('#c8ccd2', 0, -20, 1, 5); P(INK, -1, -21, 4, 2); P(INK, -6, -30, 12, 9); P('#9ad8ff', -5, -29, 10, 7); P('#fff', -5, -29, 3, 2); P('#fff8e8', -1, -29, 1, 7); break;
+    case 'horse': { const k = Math.round(Math.sin(t * 2 + x) * 1.5); soft(g, cx, by - 1, 7, 2); g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, by - 4 + k * .3, 8, 3, 0, 0, Math.PI); g.stroke(); g.strokeStyle = '#c87a3a'; g.lineWidth = 1; g.stroke();
+      P(INK, -6, -15 + k, 11, 7); P('#f4efe4', -5, -14 + k, 9, 5); P('#e8413a', -5, -14 + k, 9, 1); P(INK, 3, -21 + k, 5, 8); P('#f4efe4', 4, -20 + k, 3, 6); P(INK, 5, -18 + k, 1, 1); P('#e8913a', 3, -21 + k, 2, 4); P(INK, -7, -16 + k, 2, 4); P('#e8913a', -7, -15 + k, 1, 3); P(INK, -4, -7, 1, 4); P(INK, 2, -7, 1, 4); break }
+    case 'blocks': soft(g, cx, by - 1, 6, 2); for (const [a, b, c, l] of [[-6, -5, '#e8413a', 'A'], [0, -5, '#3a8ad8', 'B'], [-3, -10, '#f2c94c', 'C']]) { P(INK, a, b, 6, 6); P(c, a + 1, b + 1, 4, 4); P('#fff', a + 2, b + 2, 2, 2) } break;
+    case 'veg': soft(g, cx, by - 1, 7, 1.5, .15); P('#6a4a2a', -7, -4, 14, 4); P('#8a6a3a', -7, -4, 14, 1); for (const a of [-5, 0, 5]) { P('#3a8a3a', a - 1, -9, 3, 5); P('#5aaa48', a - 2, -10, 2, 2); P('#5aaa48', a + 1, -10, 2, 2) } P('#e8913a', -5, -3, 2, 2); P('#e8413a', 0, -3, 2, 2); break;
+    case 'tree': soft(g, cx, by - 1, 10, 3.5); P(INK, -2, -18, 5, 18); P('#8a5a34', -1, -17, 3, 17); P('#a8703e', -1, -17, 1, 17);
+      for (const [a, b, w, h, c] of [[-12, -34, 24, 16, '#3a8a3a'], [-9, -42, 18, 12, '#4a9a3a'], [-5, -47, 10, 7, '#5aaa48'], [-11, -26, 22, 8, '#2a7a2a']]) { g.fillStyle = INK; g.fillRect(cx + a - 1, by + b - 1, w + 2, h + 2); g.fillStyle = c; g.fillRect(cx + a, by + b, w, h) }
+      for (let k = 0; k < 6; k++) P('#7ac86a', -9 + Math.floor(hsh(k, x) * 16), -44 + Math.floor(hsh(x, k) * 16), 2, 2); if (hsh(x, y) < .5) for (let k = 0; k < 3; k++) P('#e8413a', -7 + k * 6, -32 + (k & 1) * 6, 2, 2); break;
+    case 'slide': { soft(g, X + 16, by - 1, 15, 3); g.fillStyle = INK; g.fillRect(X + 3, by - 40, 2, 40); g.fillRect(X + 12, by - 40, 2, 40); for (let k = 0; k < 6; k++) g.fillRect(X + 3, by - 36 + k * 6, 11, 1);
+      g.fillStyle = INK; g.fillRect(X + 2, by - 42, 14, 4); g.fillStyle = '#e8413a'; g.fillRect(X + 3, by - 41, 12, 2);
+      g.fillStyle = INK; g.beginPath(); g.moveTo(X + 14, by - 40); g.lineTo(X + 31, by - 4); g.lineTo(X + 31, by); g.lineTo(X + 26, by); g.lineTo(X + 12, by - 34); g.fill(); g.fillStyle = '#f2c94c'; g.beginPath(); g.moveTo(X + 15, by - 38); g.lineTo(X + 30, by - 5); g.lineTo(X + 27, by - 2); g.lineTo(X + 14, by - 33); g.fill(); break }
+    case 'merry': { const Xc = X + 24, Yc = by - 12, a0 = t * 1.2; soft(g, Xc, by - 6, 22, 7); g.fillStyle = INK; g.beginPath(); g.ellipse(Xc, Yc, 21, 9, 0, 0, TAU); g.fill();
+      for (let k = 0; k < 6; k++) { g.fillStyle = ['#e8413a', '#f2c94c', '#3a8ad8', '#7cd07c', '#e8913a', '#ff9ad0'][k]; g.beginPath(); g.moveTo(Xc, Yc); g.ellipse(Xc, Yc, 20, 8, 0, a0 + k * TAU / 6, a0 + (k + 1) * TAU / 6); g.fill() }
+      g.fillStyle = INK; g.fillRect(Xc - 1, Yc - 18, 3, 18); g.fillStyle = '#c8ccd2'; g.fillRect(Xc, Yc - 17, 1, 16); for (let k = 0; k < 3; k++) { const a = a0 + k * TAU / 3, hx = Xc + Math.cos(a) * 13, hy = Yc + Math.sin(a) * 5.5; g.fillStyle = INK; g.fillRect(hx - 1, hy - 9, 2, 9); g.fillRect(hx - 1, hy - 10, Math.round(Xc - hx) || 1, 1) } break }
+    case 'sandbox': soft(g, X + 16, by - 1, 15, 2); g.fillStyle = INK; g.fillRect(X + 1, by - 12, 30, 12); g.fillStyle = '#a8703e'; g.fillRect(X + 2, by - 11, 28, 10); g.fillStyle = '#f2dca0'; g.fillRect(X + 4, by - 9, 24, 6); g.fillStyle = '#e8413a'; g.fillRect(X + 8, by - 10, 4, 3); g.fillStyle = '#3a8ad8'; g.fillRect(X + 20, by - 8, 3, 3); g.fillStyle = '#d8c080'; g.fillRect(X + 14, by - 11, 5, 3); break;
+    case 'seesaw': { const tl = Math.sin(t * 1.5 + x) * 4; soft(g, X + 24, by - 1, 20, 2); g.fillStyle = INK; g.fillRect(X + 21, by - 9, 6, 9); g.fillStyle = '#5a5e68'; g.fillRect(X + 22, by - 8, 4, 8);
+      g.save(); g.translate(X + 24, by - 10); g.rotate(tl / 20); g.fillStyle = INK; g.fillRect(-22, -2, 44, 4); g.fillStyle = '#3a8ad8'; g.fillRect(-21, -1, 42, 2); g.fillStyle = INK; g.fillRect(-19, -7, 2, 6); g.fillRect(17, -7, 2, 6); g.restore(); break }
+    case 'picnic': soft(g, X + 16, by - 1, 15, 3); g.fillStyle = INK; g.fillRect(X + 1, by - 6, 30, 3); g.fillRect(X + 3, by - 14, 26, 6); g.fillStyle = '#c8865a'; g.fillRect(X + 2, by - 5, 28, 1); g.fillStyle = '#e8413a'; g.fillRect(X + 4, by - 13, 24, 4); for (let k = 0; k < 6; k++) { g.fillStyle = '#f4efe4'; g.fillRect(X + 4 + k * 4, by - 13 + (k & 1) * 2, 2, 2) } g.fillStyle = INK; for (const a of [6, 24]) g.fillRect(X + a, by - 8, 2, 8); break;
+    case 'busstop': { soft(g, X + 16, by - 1, 15, 3); g.fillStyle = INK; g.fillRect(X + 2, by - 34, 2, 34); g.fillRect(X + 28, by - 34, 2, 34); g.fillRect(X, by - 36, 32, 4); g.fillStyle = '#3a8ad8'; g.fillRect(X + 1, by - 35, 30, 2);
+      g.fillStyle = 'rgba(180,220,240,.45)'; g.fillRect(X + 4, by - 32, 24, 18); g.fillStyle = INK; g.fillRect(X + 5, by - 9, 22, 3); g.fillStyle = '#8a5a34'; g.fillRect(X + 6, by - 8, 20, 1); g.fillStyle = INK; g.fillRect(X + 7, by - 6, 1, 6); g.fillRect(X + 24, by - 6, 1, 6);
+      g.fillStyle = INK; g.fillRect(X + 9, by - 28, 14, 10); g.fillStyle = '#f2c94c'; g.fillRect(X + 10, by - 27, 12, 8); M().ptxt(g, 'BUS', X + 16, by - 26, INK); break }
   }
 }
 function label(o) {

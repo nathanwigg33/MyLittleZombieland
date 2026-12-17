@@ -65,7 +65,7 @@ Tap **Town Rounds**, then pick **Dead Mall**: an abandoned shopping mall about 3
 
 An original map: a tiny 1950s test town out on a desert bomb range. Pick it from the map list in Town Rounds.
 
-- **The layout:** three pastel houses (Yellow, Mint and Pink) curve around a round cul-de-sac. Each house has a fenced back yard, and the Pink House has a garage. The Rocket Diner sits on the road out of town, the road itself is closed off, and the water tower stands nearby.
+- **The layout:** three big pastel houses (Yellow, Mint and Pink) curve around a round cul-de-sac. Each house has three rooms and a fenced back yard, and the Pink House has a garage. The Rocket Diner sits on the road out of town, the road itself is closed off, and nearby are a bus stop, a fenced playground (slide, merry-go-round, sandbox, seesaw) and the water tower.
 - **Zombies** claw up out of the sand in the desert and the back yards, and break in through boarded windows.
 - **You start in the Mint House back yard** and buy your way through town: the back door into the Mint House (750), then the Mint House front door out to the cul-de-sac (1000), then the Yellow House (1000), the Pink House (1000) and the Rocket Diner (1250).
 - **Power** is in the diner kitchen. Turning it on opens the fallout shelter hatch in the middle of the cul-de-sac, and the Upgrade Anvil rises out of it.
@@ -74,7 +74,7 @@ An original map: a tiny 1950s test town out on a desert bomb range. Pick it from
   - Tough Tonic: in the Yellow House living room.
   - Quick Cola: in the Mint House kitchen.
   - Double Fizz: in the garage.
-- **Mystery Box:** starts in the back yard, then moves between eight spots: the starting yard, the cul-de-sac, each house, the diner and the other two back yards.
+- **Mystery Box:** starts in the back yard, then moves between eight spots. There's only ever one box.
 - **Wall guns:**
   - SMG: on the Mint House front.
   - Shotgun: in the Yellow House kitchen.

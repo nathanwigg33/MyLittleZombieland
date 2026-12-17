@@ -4,7 +4,7 @@
 (() => {
 const AW = 62, AH = 50;
 const A = { sand: 0, lawn: 1, wall: 2, road: 3, walk: 4, wood: 5, tile: 6, carpet: 7, garage: 8, diner: 9, yard: 10 };
-const AZ = { street: 'the Cul-de-sac', west: 'the Yellow House', north: 'the Mint House', east: 'the Pink House', diner: 'the Rocket Diner' };
+const AZ = { yard: 'the Back Yard', street: 'the Cul-de-sac', west: 'the Yellow House', north: 'the Mint House', east: 'the Pink House', diner: 'the Rocket Diner' };
 Object.assign(ZONES, AZ);
 Object.assign(OBJ, { awall: { solid: 1 }, fence: { solid: 1 }, ad: { solid: 1 }, hatch: { solid: 1 }, ice: { solid: 1 }, flam: { solid: 0 }, asign: { solid: 0 } });
 const CX = 30, CY = 27;            // middle of the cul-de-sac
@@ -45,7 +45,7 @@ function gen() {
   setF(48, 19, 49, 19, A.garage);
   setF(19, 36, 19, 44, A.wall); setF(19, 42, 19, 43, A.diner);
   // back doors out to the fenced yards
-  setF(6, 24, 6, 25, A.wood); setF(27, 7, 28, 7, A.carpet); setF(53, 24, 53, 25, A.wood);
+  setF(6, 24, 6, 25, A.wood); setF(27, 7, 28, 7, A.wall); setF(53, 24, 53, 25, A.wood);
   // back yards
   setF(3, 19, 5, 32, A.yard); setF(22, 3, 38, 6, A.yard); setF(54, 20, 57, 31, A.yard);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (fl[idx(x, y)] === A.wall) put(x, y, { t: 'awall' });
@@ -57,10 +57,11 @@ function gen() {
   // rocks and cactus all around the edge
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.min(x, y, W - 1 - x, H - 1 - y) < 2 && !(x >= 27 && x <= 33 && y >= H - 2)) put(x, y, { t: 'ad', k: hsh(x, y) < .45 ? 'rock' : hsh(y, x) < .5 ? 'cactus' : 'brush', v: ri(0, 2) });
   // which area each walkable cell belongs to
-  const zm = R.zm = new Array(W * H).fill(null), seeds = { street: [CX, CY + 4], west: [10, 22], north: [26, 10], east: [48, 22], diner: [15, 40] };
+  const zm = R.zm = new Array(W * H).fill(null), seeds = { yard: [30, 4], street: [CX, CY + 4], west: [10, 22], north: [26, 10], east: [48, 22], diner: [15, 40] };
   // doors
   const door = (cells, cost, to2, id, col) => cells.forEach(([x, y]) => put(x, y, { t: 'door', cost, to2, id, col }));
-  door([[15, 22], [15, 23]], 750, ['west', 'street'], 'dw', '#4a8ad8'); door([[29, 15], [30, 15]], 1000, ['north', 'street'], 'dn', '#e8413a'); door([[44, 22], [44, 23]], 1000, ['east', 'street'], 'de', '#2a9a6a');
+  door([[27, 7], [28, 7]], 750, ['yard', 'north'], 'dy', '#f2c94c');
+  door([[15, 22], [15, 23]], 1000, ['west', 'street'], 'dw', '#4a8ad8'); door([[29, 15], [30, 15]], 1000, ['north', 'street'], 'dn', '#e8413a'); door([[44, 22], [44, 23]], 1000, ['east', 'street'], 'de', '#2a9a6a');
   door([[23, 40], [23, 41]], 1250, ['diner', 'street'], 'dd', '#e8413a');
   // boarded windows (zombies come in through these from the desert)
   const win = (x, y, ox, oy, zone) => put(x, y, { t: 'win', hp: 6, zone, ox, oy });
@@ -70,14 +71,14 @@ function gen() {
   // cells that stay clear
   const RES = R.res = new Set(), res = (x, y) => RES.add(idx(x, y)), near = (x, y) => { for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) res(a, b) };
   o.forEach((q, i) => { if (q && (q.t === 'door' || q.t === 'win')) { const x = i % W, y = (i / W) | 0; near(x, y); if (q.t === 'win') res(x - q.ox, y - q.oy) } });
-  for (const [x0, y0, x1, y1] of [[6, 24, 6, 25], [27, 7, 28, 7], [53, 24, 53, 25], [10, 27, 11, 27], [33, 10, 33, 11], [48, 27, 49, 27], [48, 19, 49, 19], [19, 42, 19, 43]]) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { res(x, y); near(x, y) }
+  for (const [x0, y0, x1, y1] of [[6, 24, 6, 25], [53, 24, 53, 25], [10, 27, 11, 27], [33, 10, 33, 11], [48, 27, 49, 27], [48, 19, 49, 19], [19, 42, 19, 43]]) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { res(x, y); near(x, y) }
   // wall guns, power, perks, the box spots
   const buy = (x, y, k) => { put(x, y, { t: 'rwall', buy: k }); res(x, y + 1) };
-  buy(26, 15, 'smg'); buy(9, 27, 'shotgun'); buy(51, 27, 'rifle'); buy(14, 35, 'machete'); buy(47, 12, 'pistol');
+  buy(31, 2, 'pistol'); buy(26, 15, 'smg'); buy(9, 27, 'shotgun'); buy(51, 27, 'rifle'); buy(14, 35, 'machete'); buy(47, 12, 'shotgun');
   put(21, 36, { t: 'power' }); res(21, 37);
   const perk = (x, y, k) => { put(x, y, { t: 'perk', k }); res(x, y + 1) };
-  perk(21, 32, 'second'); perk(8, 20, 'tough'); perk(36, 8, 'quick'); perk(51, 13, 'fizz');
-  R.boxSpots = [[38, 34], [12, 29], [25, 9], [46, 30], [13, 37], [4, 21], [56, 21]]; for (const [x, y] of R.boxSpots) { res(x, y); res(x, y + 1) } R.boxAt = 0; placeBox();
+  perk(37, 3, 'second'); perk(8, 20, 'tough'); perk(36, 8, 'quick'); perk(51, 13, 'fizz');
+  R.boxSpots = [[25, 3], [38, 34], [12, 29], [25, 9], [46, 30], [13, 37], [4, 21], [56, 21]]; for (const [x, y] of R.boxSpots) { res(x, y); res(x, y + 1) } R.boxAt = 0; placeBox();
   // the shelter hatch in the middle; the Upgrade Anvil comes up out of it once the power is on
   put(CX, CY, { t: 'hatch' }); near(CX, CY); R.papAt = [CX + .5, CY + .4];
   // ice cream truck, water tower, the road block
@@ -108,7 +109,7 @@ function gen() {
   md(20, 36, 'stove'); md(22, 40, 'fridge', { v: 2 }); md(20, 44, 'counter');
   // yards: grill, swing set, clothesline, kiddie pool, doghouse, lawn chairs, garden
   md(4, 23, 'grill'); md(3, 28, 'lchair', { v: 0 }); md(5, 30, 'gnome');
-  big(23, 5, 3, 2, 'swing'); md(33, 4, 'dogh'); big(35, 6, 2, 1, 'kpool'); md(29, 4, 'lchair', { v: 1 }); md(37, 3, 'grill');
+  big(23, 5, 3, 2, 'swing'); md(33, 4, 'dogh'); big(35, 6, 2, 1, 'kpool'); md(29, 5, 'lchair', { v: 1 }); md(22, 3, 'grill');
   big(54, 23, 3, 1, 'cline'); md(56, 28, 'lchair', { v: 2 }); md(55, 30, 'grill');
   // front: mailboxes, hedges, flower beds, a bike, street lamps, parked cars
   md(17, 22, 'mail', { v: 0 }); md(31, 18, 'mail', { v: 1 }); md(42, 22, 'mail', { v: 2 }); md(22, 34, 'mail', { v: 3 });
@@ -123,7 +124,7 @@ function gen() {
   // where zombies claw up out of the ground: the desert and the back yards
   R.digs = []; for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { const i = idx(x, y), f = fl[i], z = zm[i]; if (!z || o[i] || RES.has(i)) continue;
     if ((f === A.sand && Math.hypot(x - CX, y - CY) > 11) || f === A.yard) R.digs.push([x, y, z]) }
-  R.start = [CX + .5, CY + 4.7]; R.open = { street: 1 }; R.parts = {}; R.escape = null; R.riding = false; R.nextBoss = 8; R.bossQ = [];
+  R.start = [30.5, 4.7]; R.open = { yard: 1 }; R.parts = {}; R.escape = null; R.riding = false; R.nextBoss = 8; R.bossQ = [];
   R.ice = { t: 0, cd: 0 }; R.flamHit = {}; R.hatchT = 0;
   bake();
 }
@@ -427,7 +428,7 @@ Object.assign(sfx, {
   chime: sfx.chime || (() => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, .5, 'sine', .05, i * .2)) }),
 });
 
-MAPS.acres = { W: AW, H: AH, name: 'Atomic Acres', bestKey: 'mlz_best_acres', tip: 'Zombies claw up out of the sand and break in through the windows. The power is in the diner kitchen, and it opens the shelter in the middle of the cul-de-sac.',
+MAPS.acres = { W: AW, H: AH, name: 'Atomic Acres', bestKey: 'mlz_best_acres', tip: 'You start in the back yard. Buy your way through the Mint House to the cul-de-sac. The power is in the diner kitchen, and it opens the shelter in the middle of the cul-de-sac.',
   gen, zone, spawn, update, nextRound, died, targetAt, act, bulletEnd, drawGround, lights, drawObj, label, drawWorld, fieldTarget,
   dbg: () => ({ A, HOUSE, spawnBoss }) };
 })();

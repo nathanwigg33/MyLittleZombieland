@@ -40,6 +40,7 @@ const MELEE = { machete: { n: 'Machete', wall: 1500, unlock: 3 } };
 // the Upgrade Anvil: each gun can be upgraded twice
 const UPG = { ranger: 'Ranger Elite', warhawk: 'Thunderhawk', burst: 'Triple Threat', sniper: 'Eagle Eye', minigun: 'Meat Grinder', raygun: 'Ray Blaster X', frost: 'Blizzard', nailgun: 'Nail Storm', blunder: 'Big Bang', pistol: 'Peacemaker', shotgun: 'Double Trouble', revolver: 'Hand Cannon', smg: 'Typewriter', rifle: 'Thunder Lever', pump: 'Boomstick', lmg: 'Bertha Deluxe', crossbow: 'Heartseeker', flamer: "Dragon's Breath", boomtube: 'Doom Tube', zapper: 'Mega Zapper' };
 const LVL = [null, { dm: 1, mm: 1 }, { dm: 2.2, mm: 1.5 }, { dm: 3.6, mm: 2 }], PAP_COST = [0, 5000, 8000];
+const papCost = lv => Math.round(PAP_COST[lv] * ((curMap() && curMap().papMul) || 1));   // some maps charge more at the anvil
 const gMag = s => Math.ceil(GUNS[s.id].mag * LVL[s.lv || 1].mm * (s.cmm || 1)), gRes = s => Math.ceil(GUNS[s.id].res * LVL[s.lv || 1].mm * (s.cmm || 1) * (s.crs || 1));
 const gName = s => (s.lv || 1) === 1 ? GUNS[s.id].n : UPG[s.id] + ((s.lv || 1) === 3 ? ' ★' : '');
 // what the Mystery Box can give: every gun can show up in any round (the strongest ones are a bit rarer)
@@ -528,7 +529,7 @@ function rTarget() {
       if (!s || !GUNS[s.id]) return { kind: 'info', label: 'Upgrade Anvil — hold a gun to upgrade it' };
       const lv = s.lv || 1; if (R.range) return { kind: 'pap', o, x, y, label: lv >= 3 ? `Back to the plain ${GUNS[s.id].n}` : `Upgrade to ${gName({ id: s.id, lv: lv + 1 })}`, cost: 0 };
       if (lv >= 3) return { kind: 'info', label: `${gName(s)} is fully upgraded` };
-      return { kind: 'pap', o, x, y, label: `Upgrade to ${gName({ id: s.id, lv: lv + 1 })}`, cost: PAP_COST[lv] };
+      return { kind: 'pap', o, x, y, label: `Upgrade to ${gName({ id: s.id, lv: lv + 1 })}`, cost: papCost(lv) };
     }
   }
   return null;
@@ -544,13 +545,13 @@ function rAction() {
     if (t.kind === 'door') { if (spend(t.cost)) { World.objs.forEach((o, i) => { if (o && o.t === 'door' && o.id === t.o.id) { World.objs[i] = null; chips(i % W + .5, ((i / W) | 0) + .5, '#a0703f', 10) } }); if (t.o.to2) t.o.to2.forEach(z => R.open[z] = 1); else R.open[t.o.to] = 1; FF.dirty = 1; sfx.crash(); if (!t.o.to2) banner(ZONES[t.o.to]) } return }
     if (t.kind === 'wall') { if (spend(t.cost)) giveGun(t.o.buy); return }
     if (t.kind === 'perk') { if (spend(t.cost)) { R.perks[t.o.k] = 1; if (t.o.k === 'second') R.swBuys = (R.swBuys || 0) + 1; if (t.o.k === 'tough') { R.maxhp = 200; state.health = 200 } sfx.perk(); banner(PERKS[t.o.k].n); hudSig = '' } return }
-    if (t.kind === 'box') { if (spend(950)) { const b = R.box; b.state = 'roll'; b.t = 0; b.uses++; b.teddy = b.uses > 3 && Math.random() < .25; const owned = state.inv.filter(q => q).map(q => q.id), all = boxPool(); const pool = all.filter(g => !owned.includes(g)); b.gun = pick(pool.length ? pool : all); sfx.box() } return }
+    if (t.kind === 'box') { if (spend(950)) { const b = R.box; b.state = 'roll'; b.t = 0; b.uses++; b.teddy = b.uses > 3 && Math.random() < .25; const owned = state.inv.filter(q => q).map(q => q.id), all = boxPool(); const pool = all.filter(g => !owned.includes(g)); const src = pool.length ? pool : all, ww = src.filter(g => BOX_MOVERS.includes(g)), nn = src.filter(g => !BOX_MOVERS.includes(g)); b.gun = ww.length && (!nn.length || Math.random() < .04) ? pick(ww) : pick(nn); sfx.box() } return }
     if (t.kind === 'boxtake') { const g = R.box.gun; giveGun(g, true); R.box.state = null;
       if (BOX_MOVERS.includes(g)) boxFlyAway(`You got the ${GUNS[g].n}! The Mystery Box flew to another part of town.`);   // a wonder weapon makes the box move
       return }
     if (t.kind === 'wave') { rangeWave(); return }
     if (t.kind === 'pap' && R.range) { const s = selItem(); s.lv = (s.lv || 1) >= 3 ? 1 : (s.lv || 1) + 1; s.mag = gMag(s); s.res = gRes(s); sfx.clang(); sfx.perk(); banner(gName(s)); renderHotbar(); hudSig = ''; return }
-    if (t.kind === 'pap') { const s = selItem(), lv = s.lv || 1; if (spend(PAP_COST[lv])) { R.pap = { state: 'work', t: 0, item: s, ck: 0 }; state.inv[state.sel] = null; state.sel = 0; R.relT = 0; sfx.clang(); renderHotbar(); hudSig = '' } return }
+    if (t.kind === 'pap') { const s = selItem(), lv = s.lv || 1; if (spend(papCost(lv))) { R.pap = { state: 'work', t: 0, item: s, ck: 0 }; state.inv[state.sel] = null; state.sel = 0; R.relT = 0; sfx.clang(); renderHotbar(); hudSig = '' } return }
     if (t.kind === 'paptake') { const it = R.pap.item; it.lv = (it.lv || 1) + 1; it.mag = gMag(it); it.res = gRes(it); R.pap = { state: null, t: 0, item: null }; placeGun(it); sfx.perk(); banner(gName(it)); return }
     if (t.kind === 'power') { R.power = true; R.powerT = GT; sfx.power(); banner('The power is on!'); toast('The perk machines are working now.'); return }
     if (t.kind === 'win') { R.boardT = 0; return }
@@ -694,7 +695,7 @@ function rDrawLabels(c, cxf, cyf) {
     if (o.t === 'rwall' && o.buy) { const it = GUNS[o.buy] || MELEE[o.buy], have = state.inv.find(q => q && q.id === o.buy); a = have && GUNS[o.buy] ? gName(have) + ' ammo' : it.n; lock = !R.range && Math.max(1, R.round) < (it.unlock || 1); b = R.range ? 'Free' : lock ? `Round ${it.unlock}` : have && MELEE[o.buy] ? '✓' : have ? ((have.lv || 1) > 1 ? 2500 : Math.round(it.wall / 2)) : it.wall }
     else if (o.t === 'perk') { a = PERKS[o.k].n; b = R.perks[o.k] ? '✓' : PERKS[o.k].cost; lock = !R.power && o.k !== 'second'; dy = 30 }
     else if (o.t === 'box' && !R.boxGone) { a = 'Mystery Box'; b = 950; dy = 38 }
-    else if (o.t === 'pap') { a = 'Upgrade Anvil'; b = R.range ? 'Free' : R.power ? '5000+' : 'Power'; lock = !R.power; dy = 30 }
+    else if (o.t === 'pap') { a = 'Upgrade Anvil'; b = R.range ? 'Free' : R.power ? `${papCost(1)}+` : 'Power'; lock = !R.power; dy = 30 }
     else if (o.t === 'wave') { a = 'Zombie wave'; b = 'Press'; dy = 26 }
     else if (R.map === 'bay' && bayLabel(o)) { const bl = bayLabel(o); a = bl[0]; b = bl[1]; dy = bl[2]; lock = !!bl[3] }
     else if (curMap() && curMap().label && curMap().label(o)) { const bl = curMap().label(o); a = bl[0]; b = bl[1]; dy = bl[2]; lock = !!bl[3] }

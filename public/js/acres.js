@@ -6,7 +6,7 @@ const AW = 80, AH = 62;
 const A = { sand: 0, lawn: 1, wall: 2, road: 3, walk: 4, wood: 5, tile: 6, carpet: 7, garage: 8, diner: 9, yard: 10 };
 const AZ = { yard: 'the Back Yard', street: 'the Cul-de-sac', west: 'the Yellow House', north: 'the Mint House', east: 'the Pink House', diner: 'the Rocket Diner' };
 Object.assign(ZONES, AZ);
-Object.assign(OBJ, { awall: { solid: 1 }, fence: { solid: 1 }, ad: { solid: 1 }, hatch: { solid: 1 }, ice: { solid: 1 }, flam: { solid: 0 }, asign: { solid: 0 } });
+Object.assign(OBJ, { fuse: { solid: 1 }, awall: { solid: 1 }, fence: { solid: 1 }, ad: { solid: 1 }, hatch: { solid: 1 }, ice: { solid: 1 }, flam: { solid: 0 }, asign: { solid: 0 } });
 const CX = 40, CY = 36;            // middle of the cul-de-sac
 const HOUSE = {                    // walls (inclusive) and colours: siding, trim, roof
   west: { x0: 8, y0: 28, x1: 24, y1: 46, side: '#f2d872', trim: '#fff8e8', roof: '#8a5a3a' },
@@ -86,6 +86,8 @@ function gen() {
   const perk = (x, y, k) => { put(x, y, { t: 'perk', k }); res(x, y + 1) };
   perk(50, 3, 'second'); perk(10, 29, 'tough'); perk(50, 12, 'quick'); perk(66, 20, 'fizz');
   R.boxSpots = [[30, 3], [31, 44], [30, 12], [22, 38], [70, 38], [58, 20], [14, 50], [75, 30]]; for (const [x, y] of R.boxSpots) { res(x, y); res(x, y + 1) } R.boxAt = 0; placeBox();
+  // three fuse boxes, one in the far room of each house: charge all three to unlock the shelter
+  R.fuses = [[51, 21], [23, 45], [71, 45]].map(([x, y], k) => { put(x, y, { t: 'fuse', k }); res(x, y + 1); res(x - 1, y); return { x, y, p: 0, done: false } }); R.fz = null; R.fzSp = 0; R.shelter = false;
   // the shelter hatch in the middle; the Upgrade Anvil comes up out of it once the power is on
   put(CX, CY, { t: 'hatch' }); near(CX, CY); R.papAt = [CX + .5, CY + .4];
   // ice cream truck, water tower, the road block, the bus stop
@@ -152,11 +154,12 @@ function mkZ(x, y, extra) {
   zombies.push(Object.assign(z, extra)); return z;
 }
 function dust(x, y) { for (let k = 0; k < 10; k++) parts.push({ x: x + .5 + rnd(-.4, .4), y: y + .8, z: .1, vx: rnd(-1, 1), vy: rnd(-.4, .4), vz: rnd(.8, 2.4), col: pick(['#d8b878', '#c8a060', '#e8d0a0', '#a88850']), life: rnd(.3, .7), smoke: k % 3 === 0 ? 1 : 0 }) }
-function spawn() {
+function spawn() { return spawnAt() }
+function spawnAt(extra) {
   const wins = [], digs = R.digs.filter(([x, y, z]) => R.open[z] && Math.hypot(x + .5 - player.x, y + .5 - player.y) > 8 && !World.solid(x, y));
   World.objs.forEach((o, i) => { if (o && o.t === 'win' && R.open[o.zone]) wins.push([i % W, (i / W) | 0, o]) });
-  if (digs.length && (Math.random() < .6 || !wins.length)) { const [x, y] = pick(digs); mkZ(x, y); dust(x, y); return true }
-  for (let k = 0; k < 20 && wins.length; k++) { const [wx, wy, o] = pick(wins), x = wx + o.ox * ri(2, 3) + (o.oy ? ri(-2, 2) : 0), y = wy + o.oy * ri(2, 3) + (o.ox ? ri(-2, 2) : 0); if (!inb(x, y) || World.solid(x, y)) continue; mkZ(x, y); dust(x, y); return true }
+  if (digs.length && (Math.random() < .6 || !wins.length)) { const [x, y] = pick(digs); mkZ(x, y, extra); dust(x, y); return true }
+  for (let k = 0; k < 20 && wins.length; k++) { const [wx, wy, o] = pick(wins), x = wx + o.ox * ri(2, 3) + (o.oy ? ri(-2, 2) : 0), y = wy + o.oy * ri(2, 3) + (o.ox ? ri(-2, 2) : 0); if (!inb(x, y) || World.solid(x, y)) continue; mkZ(x, y, extra); dust(x, y); return true }
   return false;
 }
 // the boss: Major Meltdown, a glowing zombie in a busted radiation suit
@@ -175,8 +178,17 @@ function killBy(z) { z.dead = 1; killFx(z, true, 999); if (z.kind === 'horde') R
 function update(dt) {
   for (const b of R.bossQ) { b.t -= dt; if (b.t <= 0 && R.phase === 'active' && spawnBoss()) b.done = 1 }
   R.bossQ = R.bossQ.filter(b => !b.done); if (R.bossLost) { R.bossLost = 0; R.bossQ.push({ t: 3 }) }
-  // the shelter hatch slides open when the power comes on, and the anvil rises
-  if (R.power && R.hatchT < 1) { if (R.hatchT === 0) { sfx.hatch(); toast('The shelter hatch is opening…') } R.hatchT = Math.min(1, R.hatchT + dt / 2.5);
+  // with the power on, the three fuse boxes can be charged; each one draws zombies while it charges
+  if (R.power && !R.pwSeen) { R.pwSeen = 1; setTimeout(() => R && toast('The shelter needs power too. Charge the three fuse boxes in the houses.'), 1500) }
+  if (R.fz !== null) { const f = R.fuses[R.fz], d = Math.hypot(player.x - f.x - .5, player.y - f.y - 1);
+    if (d < 3.5) { f.p = Math.min(1, f.p + dt / 22); if (Math.random() < dt * 8) parts.push({ x: f.x + .5 + rnd(-.3, .3), y: f.y + .6, z: 1, vx: rnd(-1.5, 1.5), vy: rnd(-.5, .5), vz: rnd(1, 2.5), col: pick(['#ffe86a', '#8af0ff', '#fff']), life: rnd(.15, .35) }) }
+    else if ((R.fzWarn = (R.fzWarn || 0) - dt) <= 0) { R.fzWarn = 4; toast('Get back to the fuse box! It stops charging when you leave.') }
+    if (R.phase === 'active' && (R.fzSp -= dt) <= 0) { R.fzSp = Math.max(.7, 2 - R.round * .05); spawnAt({ kind: 'fz' }) }
+    if (f.p >= 1) { f.done = true; R.fz = null; sfx.powerup(); shake(.2); const n = R.fuses.filter(q => q.done).length;
+      for (let k = 0; k < 20; k++) parts.push({ x: f.x + .5, y: f.y + .5, z: 1, vx: rnd(-3, 3), vy: rnd(-1.5, 1.5), vz: rnd(1, 3), col: pick(['#ffe86a', '#8af0ff']), life: rnd(.3, .6) });
+      if (n < 3) banner(`Fuse box charged (${n} / 3)`); else { R.shelter = true; banner('The shelter is unlocking!', true) } hudSig = '' } }
+  // the shelter hatch slides open once all three fuse boxes are charged, and the anvil rises
+  if (R.shelter && R.hatchT < 1) { if (R.hatchT === 0) { sfx.hatch(); toast('The shelter hatch is opening…') } R.hatchT = Math.min(1, R.hatchT + dt / 2.5);
     if (R.hatchT >= 1) { World.place(CX, CY, { t: 'pap' }); FF.dirty = 1; banner('The Upgrade Anvil is up!'); sfx.powerup() } }
   // ice cream truck: zombies chase the jingle, then the freezer blows
   const I = R.ice; I.cd = Math.max(0, I.cd - dt);
@@ -194,10 +206,14 @@ function fieldTarget() { return R.ice && R.ice.t > 0 ? [49, 47] : null }
 function targetAt(o, x, y) {
   if (o.t === 'ice') { const I = R.ice; if (I.t > 0) return { kind: 'info', label: 'The jingle is playing! Get clear of the truck!' }; if (I.cd > 0) return { kind: 'info', label: `The freezer is refilling (${Math.ceil(I.cd)}s)` };
     return { kind: 'map_ice', o, x, y, label: `Ice Cream Truck: play the jingle (zombies come running, then the freezer blows)`, cost: ICE.cost } }
-  if (o.t === 'hatch') return { kind: 'info', label: R.power ? 'The hatch is opening…' : 'A fallout shelter hatch. It’s sealed. (Turn the power on in the diner kitchen.)' };
+  if (o.t === 'hatch') { const n = R.fuses.filter(f => f.done).length; return { kind: 'info', label: R.shelter ? 'The hatch is opening…' : !R.power ? 'A fallout shelter hatch, sealed tight. It needs power (the switch is in the diner kitchen).' : `The shelter needs all three fuse boxes charged (${n} / 3).` } }
+  if (o.t === 'fuse') { const f = R.fuses[o.k]; if (f.done) return { kind: 'info', label: 'This fuse box is charged.' }; if (!R.power) return { kind: 'info', label: 'A fuse box. Nothing happens without power.' };
+    if (R.fz === o.k) return { kind: 'info', label: `Charging… ${Math.floor(f.p * 100)}%. Stay close!` }; if (R.fz !== null) return { kind: 'info', label: 'Another fuse box is already charging.' };
+    return { kind: 'map_fuse', o, x, y, label: 'Charge the fuse box (stay close until it’s full; zombies will come for you)' } }
   return null;
 }
 function act(t) {
+  if (t.kind === 'map_fuse') { R.fz = t.o.k; R.fzSp = 1; sfx.power(); banner('Charging! Hold this spot', true); return }
   if (t.kind === 'map_ice') { if (!spend(ICE.cost)) return; R.ice.t = ICE.dur; R.ice.cd = ICE.dur + ICE.cd; R.ice.nt = 0; FF.dirty = 1; banner('Ice cream!'); toast('Zombies love ice cream. Stay away from the truck!') }
 }
 // hidden: shoot all six plastic flamingos
@@ -306,6 +322,7 @@ function lights(lamp, x0, y0, x1, y1) {
     else if (o.t === 'door' || (o.t === 'ad' && (o.k === 'tv' || o.k === 'jukebox'))) lamp(x + .5, y + .2, o.t === 'door' ? 34 : 26, .5) }
   lamp(29.5, 49.5, 40, R.power ? .9 : .4); lamp(20, 53, 50, R.power ? .7 : .25); // diner neon
   if (R.hatchT > 0) lamp(CX + .5, CY + .5, 44, .8 * R.hatchT);
+  if (R.power) for (const f of R.fuses) lamp(f.x + .5, f.y + .3, f.done ? 30 : R.fz !== null && R.fuses[R.fz] === f ? 46 : 22, f.done ? .5 : .6);
   if (R.ice.t > 0) lamp(49.5, 46, 50, .7 + .2 * Math.sin(GT * 10));
 }
 
@@ -325,6 +342,11 @@ function drawObj(g, o, x, y, t) {
       P(INK, -10, -14, 20, 14); P(locked ? '#5a4a3a' : '#d8a83a', -9, -13, 18, 12); P(locked ? '#3a2e24' : '#5a3a22', -8, -12, 16, 10); g.globalAlpha = locked ? .35 : 1; g.drawImage(AT['ic_' + o.buy][0], cx - 8, by - 15); g.globalAlpha = 1; return true }
     case 'power': P(INK, -6, -15, 12, 13); P('#6a6e78', -5, -14, 10, 11); P('#f2c94c', -5, -14, 10, 2); P(R.power ? '#7cf07c' : '#ef5a3c', 2, -11, 2, 2); P(INK, -3, R.power ? -13 : -8, 2, 6); P('#c8321e', -4, R.power ? -14 : -3, 4, 2); ptxt(g, 'ON', cx, by - 20, R.power ? '#7cf07c' : '#8a8a8a'); return true;
     case 'hatch': return true;
+    case 'fuse': { const f = R.fuses[o.k], on = R.fz === o.k; soft(g, cx, by - 1, 7, 2); box(g, cx - 7, by - 1, 14, 22, 3, '#7a808a', '#9aa0aa');
+      P(INK, -5, -21, 10, 9); P('#2a2e36', -4, -20, 8, 7); g.fillStyle = f.done ? '#7cf07c' : on && Math.sin(t * 20) > 0 ? '#fff' : R.power ? '#ffe86a' : '#5a5a4a';
+      g.beginPath(); g.moveTo(cx + 1, by - 20); g.lineTo(cx - 3, by - 16); g.lineTo(cx, by - 16); g.lineTo(cx - 1, by - 13); g.lineTo(cx + 3, by - 17); g.lineTo(cx, by - 17); g.fill();
+      P(f.done ? '#7cf07c' : R.power ? '#ef5a3c' : '#3a2a2a', -5, -9, 2, 2); P(f.done ? '#7cf07c' : '#3a3a2a', 3, -9, 2, 2);
+      if (on || (f.p > 0 && !f.done)) { P(INK, -9, -30, 18, 4); P('#3a3a44', -8, -29, 16, 2); P('#8af0ff', -8, -29, Math.round(16 * f.p), 2) } return true }
     case 'ice': drawIce(g, x, y, t); return true;
     case 'flam': { soft(g, cx, by - 1, 4, 1.5); const s = Math.round(Math.sin(t * 2 + x) * .6); P(INK, -1, -9, 1, 9); P(INK, 2, -9, 1, 9); P(INK, -4, -17 + s, 9, 7); P('#ff6aa8', -3, -16 + s, 7, 5); P('#ffa0c8', -3, -16 + s, 3, 2); P(INK, 2, -24 + s, 2, 8); P('#ff6aa8', 2, -23 + s, 1, 7); P(INK, 2, -27 + s, 5, 4); P('#ff6aa8', 3, -26 + s, 3, 2); P(INK, 6, -25 + s, 2, 2); P('#f4efe4', 6, -25 + s, 1, 1); return true }
     case 'asign': {
@@ -435,6 +457,7 @@ function drawDeco(g, o, x, y, t) {
   }
 }
 function label(o) {
+  if (o.t === 'fuse') { const f = R.fuses[o.k]; return ['Fuse Box', f.done ? '✓' : R.fz === o.k ? `${Math.floor(f.p * 100)}%` : R.power ? 'Charge' : 'Power', 30, !R.power] }
   if (o.t === 'ice') { const I = R.ice; return ['Ice Cream Truck', I.t > 0 ? 'ON' : I.cd > 0 ? `${Math.ceil(I.cd)}s` : ICE.cost, 52] }
   return null;
 }
@@ -464,7 +487,7 @@ Object.assign(sfx, {
   chime: sfx.chime || (() => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, .5, 'sine', .05, i * .2)) }),
 });
 
-MAPS.acres = { W: AW, H: AH, name: 'Atomic Acres', bestKey: 'mlz_best_acres', tip: 'You start in the back yard. Buy your way through the Mint House to the cul-de-sac. The power is in the diner kitchen, and it opens the shelter in the middle of the cul-de-sac.',
+MAPS.acres = { W: AW, H: AH, papMul: 2, name: 'Atomic Acres', bestKey: 'mlz_best_acres', tip: 'You start in the back yard. Buy your way through the Mint House to the cul-de-sac. The power is in the diner kitchen. Then charge the three fuse boxes in the houses to open the shelter and its Upgrade Anvil.',
   gen, zone, spawn, update, nextRound, died, targetAt, act, bulletEnd, drawGround, lights, drawObj, label, drawWorld, fieldTarget,
-  dbg: () => ({ A, HOUSE, spawnBoss }) };
+  dbg: () => ({ A, HOUSE, spawnBoss, spawnAt }) };
 })();

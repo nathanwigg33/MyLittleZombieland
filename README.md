@@ -61,6 +61,8 @@ Tap **Town Rounds**, then pick **Dead Mall**: an abandoned shopping mall about 3
 5. Start the delivery truck in the Loading Dock, hold out for 90 seconds while the dock door opens, then get in.
 </details>
 
+**Mystery Box odds (all maps):** wonder weapons (Zapper, Ray Gun, Minigun, Boom Tube) only come out about 4% of the time per spin.
+
 ## Atomic Acres (fourth Town Rounds map)
 
 An original map: a tiny 1950s test town out on a desert bomb range. Pick it from the map list in Town Rounds.
@@ -68,7 +70,7 @@ An original map: a tiny 1950s test town out on a desert bomb range. Pick it from
 - **The layout:** three big pastel houses (Yellow, Mint and Pink) curve around a round cul-de-sac. Each house has three rooms and a fenced back yard, and the Pink House has a garage. The Rocket Diner sits on the road out of town, the road itself is closed off, and nearby are a bus stop, a fenced playground (slide, merry-go-round, sandbox, seesaw) and the water tower.
 - **Zombies** claw up out of the sand in the desert and the back yards, and break in through boarded windows.
 - **You start in the Mint House back yard** and buy your way through town: the back door into the Mint House (750), then the Mint House front door out to the cul-de-sac (1000), then the Yellow House (1000), the Pink House (1000) and the Rocket Diner (1250).
-- **Power** is in the diner kitchen. Turning it on opens the fallout shelter hatch in the middle of the cul-de-sac, and the Upgrade Anvil rises out of it.
+- **The Upgrade Anvil is a challenge here:** turn on the power in the diner kitchen, then charge three fuse boxes, one in the far bedroom of each house. Each one takes about 22 seconds, and you have to stay close while zombies pour in; walk away and it stops charging. Once all three are charged, the fallout shelter hatch in the middle of the cul-de-sac opens and the anvil rises out of it. Upgrades on this map cost double (10,000 / 16,000).
 - **Perks:**
   - Second Wind: in the starting back yard.
   - Tough Tonic: in the Yellow House living room.

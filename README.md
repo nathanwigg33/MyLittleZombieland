@@ -61,6 +61,30 @@ Tap **Town Rounds**, then pick **Dead Mall**: an abandoned shopping mall about 3
 5. Start the delivery truck in the Loading Dock, hold out for 90 seconds while the dock door opens, then get in.
 </details>
 
+## Atomic Acres (fourth Town Rounds map)
+
+An original map: a tiny 1950s test town out on a desert bomb range. Pick it from the map list in Town Rounds.
+
+- **The layout:** three pastel houses (Yellow, Mint and Pink) curve around a round cul-de-sac. Each house has a fenced back yard, and the Pink House has a garage. The Rocket Diner sits on the road out of town, the road itself is closed off, and the water tower stands nearby.
+- **Zombies** claw up out of the sand in the desert and the back yards, and break in through boarded windows.
+- **Doors:** Yellow House 750, Mint House 1000, Pink House 1000, Rocket Diner 1250.
+- **Power** is in the diner kitchen. Turning it on opens the fallout shelter hatch in the middle of the cul-de-sac, and the Upgrade Anvil rises out of it.
+- **Perks:**
+  - Second Wind: on the Yellow House front lawn.
+  - Tough Tonic: in the Yellow House living room.
+  - Quick Cola: in the Mint House kitchen.
+  - Double Fizz: in the garage.
+- **Mystery Box:** moves between seven spots: the cul-de-sac, each house, the diner and two back yards.
+- **Wall guns:**
+  - SMG: on the Mint House front.
+  - Shotgun: in the Yellow House kitchen.
+  - Rifle: in the Pink House bedroom.
+  - Machete: in the diner.
+  - Pistol ammo: in the garage.
+- **Ice Cream Truck** (750): it plays a jingle, every zombie runs to the truck, and after 10 seconds the freezer blows and wipes out everything nearby.
+- **Boss:** Major Meltdown, a glowing zombie in a radiation suit. He first shows up around round 8, then about every 5 rounds.
+- **Hidden:** shoot all six plastic flamingos hidden around town for a free perk, Max Ammo and 2000 points.
+
 ## Campaign (50 levels)
 Tap **Campaign · 50 levels** on the title screen. Each level is a short fight in one of five small arenas: **Maple Street** (levels 1–10), **Gas Station** (11–20), **Schoolyard** (21–30), **Junkyard** (31–40) and **Hospital** (41–50).
 - **Every level:** kill a set number of zombies. Every 10th level is a boss fight.

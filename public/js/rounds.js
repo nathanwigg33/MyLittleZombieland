@@ -337,7 +337,8 @@ function roundsFromTitle(range) {
     let map = 'town';
     if (!range) { const bb = +(localStorage.getItem('mlz_best_bay') || 0), bt = +(localStorage.getItem(BEST_KEY) || 0);
       const bm = +(localStorage.getItem('mlz_best_mall') || 0);
-      map = await say('Pick a map', [[`Hollow Creek${bt ? ' · best ' + bt : ''}`, 'town'], [`Driftwood Bay${bb ? ' · best ' + bb : ''}`, 'bay'], [`Dead Mall${bm ? ' · best ' + bm : ''}`, 'mall']]) }
+      const ba = +(localStorage.getItem('mlz_best_acres') || 0);
+      map = await say('Pick a map', [[`Hollow Creek${bt ? ' · best ' + bt : ''}`, 'town'], [`Driftwood Bay${bb ? ' · best ' + bb : ''}`, 'bay'], [`Dead Mall${bm ? ' · best ' + bm : ''}`, 'mall'], [`Atomic Acres${ba ? ' · best ' + ba : ''}`, 'acres']]) }
     startRounds(l, range, map);
   };
   if (lk) go(lk); else openCreator(l => { try { localStorage.setItem(LOOK_KEY, JSON.stringify(l)) } catch (e) { } go(l) });
